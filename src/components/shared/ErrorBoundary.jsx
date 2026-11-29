@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sentry, enabled as sentryEnabled } from '../../sentry';
+import { captureException, enabled as sentryEnabled } from '../../sentry';
 
 // Catches render-time crashes anywhere below it in the tree and shows a
 // recoverable screen instead of a blank white page. Class component is
@@ -16,7 +16,7 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     if (sentryEnabled) {
-      Sentry.captureException(error, { extra: { componentStack: info.componentStack } });
+      captureException(error, { extra: { componentStack: info.componentStack } });
     } else {
       console.error('[ErrorBoundary]', error, info.componentStack);
     }

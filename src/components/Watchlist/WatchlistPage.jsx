@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { fmt, alertLevelLabel, formatSignedPercent, formatPrice, friendlyError } from '../../utils/format';
+import { fmt, alertLevelLabel, formatPrice, friendlyError, formatChange } from '../../utils/format';
 import useSeo from '../../hooks/useSeo';
 import AddTickerModal from './AddTickerModal';
 
@@ -354,7 +354,7 @@ export default function WatchlistPage({
                             <bdi dir="ltr">{formatPrice(d.price)}</bdi>
                           </td>
                           <td className={d.change == null ? '' : d.change >= 0 ? 'col-pos' : 'col-neg'}>
-                            <bdi dir="ltr">{formatSignedPercent(d.change)}</bdi>
+                            <bdi dir="ltr">{formatChange(d.change)}</bdi>
                           </td>
                           <td>
                             <RatioPill ratio={d.volumeRatio} />
@@ -471,7 +471,7 @@ export default function WatchlistPage({
                         <span
                           className={'mobile-card-change ' + (d.change == null ? '' : d.change >= 0 ? 'pos' : 'neg')}
                         >
-                          <bdi dir="ltr">{formatSignedPercent(d.change)}</bdi>
+                          <bdi dir="ltr">{formatChange(d.change)}</bdi>
                         </span>
                       </div>
                     </div>

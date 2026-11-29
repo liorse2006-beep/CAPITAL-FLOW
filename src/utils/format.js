@@ -77,6 +77,16 @@ export function friendlyError(message) {
   return GENERIC_ERROR;
 }
 
+// Display form of a change for people: a direction arrow plus the signed
+// percent, so a move never depends on red/green alone (color blindness).
+// The PDF export keeps formatSignedPercent (its font has no arrows).
+export function formatChange(value, decimals = 2) {
+  const text = formatSignedPercent(value, decimals);
+  if (text === '—') return text;
+  const number = Number(value);
+  return (number > 0 ? '▲ ' : number < 0 ? '▼ ' : '') + text;
+}
+
 // Financial values can be unavailable (null) independently from being zero.
 // Keep that distinction visible everywhere a live percentage is rendered.
 export function formatSignedPercent(value, decimals = 2) {

@@ -224,9 +224,9 @@ describe('App routing', () => {
     expect(screen.getAllByText(/רשימת מעקב/i).length).toBeGreaterThan(0);
   });
 
-  it('shows a real missing-page state instead of silently redirecting to the scanner', () => {
+  it('shows a real missing-page state instead of silently redirecting to the scanner', async () => {
     renderAt('/this-route-does-not-exist');
-    expect(screen.getByRole('heading', { name: 'העמוד לא נמצא' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'העמוד לא נמצא' })).toBeInTheDocument();
     expect(screen.queryByText('סריקה מלאה')).not.toBeInTheDocument();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     expect(screen.getByRole('link', { name: 'חזרה לעמוד הבית' })).toHaveAttribute('href', '/');

@@ -18,22 +18,22 @@ import { track } from './analytics';
 import PushPermissionPrompt from './components/shared/PushPermissionPrompt';
 import InstallPrompt from './components/shared/InstallPrompt';
 import { markFirstScanDone } from './utils/promptQueue';
-import UpgradeModal from './components/shared/UpgradeModal';
-import TrialEndedModal from './components/shared/TrialEndedModal';
 import PilotGate from './components/shared/PilotGate';
-import AlertThresholdModal from './components/shared/AlertThresholdModal';
 import Topbar from './components/shared/Topbar';
 import ScheduleScan from './components/shared/ScheduleScan';
-import WatchlistPage from './components/Watchlist/WatchlistPage';
 import ScannerPage from './components/Scanner/ScannerPage';
-import PolicyPage from './pages/PolicyPage';
-import AccessibilityStatementPage from './pages/AccessibilityStatementPage';
-import NotFoundPage from './pages/NotFoundPage';
 
 /* Code-split: none of these are needed for the very first paint (the default
    "scanner" tab). Splitting them into their own chunks means a user who
    never opens Hot Sectors, MA Scanner, a chart, the policy page, or the
    auth modal never pays to download that code at all. */
+const WatchlistPage = lazy(() => import('./components/Watchlist/WatchlistPage'));
+const PolicyPage = lazy(() => import('./pages/PolicyPage'));
+const AccessibilityStatementPage = lazy(() => import('./pages/AccessibilityStatementPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const UpgradeModal = lazy(() => import('./components/shared/UpgradeModal'));
+const TrialEndedModal = lazy(() => import('./components/shared/TrialEndedModal'));
+const AlertThresholdModal = lazy(() => import('./components/shared/AlertThresholdModal'));
 const MoneyFlow = lazy(() => import('./components/MoneyFlow/MoneyFlow'));
 const ChartModal = lazy(() => import('./components/Chart/ChartModal'));
 const MAScannerPage = lazy(() => import('./components/MAScanner/MAScannerPage'));
@@ -1140,45 +1140,47 @@ function App() {
       />
       <InstallPrompt />
 
-      {showUpgradeModal && (
-        <UpgradeModal
-          userTier={userTier}
-          trialEnded={upgradeContext === 'trial-ended'}
-          onClose={() => setShowUpgradeModal(false)}
-        />
-      )}
-      {showTrialEndedModal && (
-        <TrialEndedModal
-          onClose={() => setShowTrialEndedModal(false)}
-          onUpgrade={() => {
-            setShowTrialEndedModal(false);
-            openUpgradeModal('trial-ended');
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {showUpgradeModal && (
+          <UpgradeModal
+            userTier={userTier}
+            trialEnded={upgradeContext === 'trial-ended'}
+            onClose={() => setShowUpgradeModal(false)}
+          />
+        )}
+        {showTrialEndedModal && (
+          <TrialEndedModal
+            onClose={() => setShowTrialEndedModal(false)}
+            onUpgrade={() => {
+              setShowTrialEndedModal(false);
+              openUpgradeModal('trial-ended');
+            }}
+          />
+        )}
 
-      {alertModalSymbol && (
-        <AlertThresholdModal
-          symbol={alertModalSymbol}
-          current={alertLevels[alertModalSymbol]}
-          currentPrice={alertModalPrice}
-          onClose={() => setAlertModalSymbol(null)}
-          onSave={async (alertData) => {
-            const saved = await setAlertLevel(alertModalSymbol, alertData);
-            if (saved) setAlertModalSymbol(null);
-            return saved;
-          }}
-          onRemove={async () => {
-            const removed = await removeAlertLevel(alertModalSymbol);
-            if (removed) setAlertModalSymbol(null);
-          }}
-          pushSupported={pushSupported}
-          pushEnabled={pushEnabled}
-          pushBusy={pushBusy}
-          pushError={pushError}
-          onEnablePush={enablePush}
-        />
-      )}
+        {alertModalSymbol && (
+          <AlertThresholdModal
+            symbol={alertModalSymbol}
+            current={alertLevels[alertModalSymbol]}
+            currentPrice={alertModalPrice}
+            onClose={() => setAlertModalSymbol(null)}
+            onSave={async (alertData) => {
+              const saved = await setAlertLevel(alertModalSymbol, alertData);
+              if (saved) setAlertModalSymbol(null);
+              return saved;
+            }}
+            onRemove={async () => {
+              const removed = await removeAlertLevel(alertModalSymbol);
+              if (removed) setAlertModalSymbol(null);
+            }}
+            pushSupported={pushSupported}
+            pushEnabled={pushEnabled}
+            pushBusy={pushBusy}
+            pushError={pushError}
+            onEnablePush={enablePush}
+          />
+        )}
+      </Suspense>
 
       {welcomeTier && (
         <Suspense fallback={null}>
@@ -1202,7 +1204,7 @@ function App() {
       )}
 
       {isGuestLanding ? (
-        <Suspense fallback={<div className="page-loading">Loading…</div>}>
+        <Suspense fallback={<div className="page-loading">טוענים…</div>}>
           <LandingPage onGetStarted={landingGetStarted} />
         </Suspense>
       ) : (
@@ -1251,7 +1253,7 @@ function App() {
             <Route
               path="/ma"
               element={
-                <Suspense fallback={<div className="page-loading">Loading…</div>}>
+                <Suspense fallback={<div className="page-loading">טוענים…</div>}>
                   <MAScannerPage
                     onSignIn={() => openAuthModal('login')}
                     onCreateAccount={() => openAuthModal('signup')}
@@ -1274,7 +1276,7 @@ function App() {
             <Route
               path="/flow"
               element={
-                <Suspense fallback={<div className="page-loading">Loading…</div>}>
+                <Suspense fallback={<div className="page-loading">טוענים…</div>}>
                   <MoneyFlow
                     setShowUpgradeModal={setShowUpgradeModal}
                     onSignIn={() => openAuthModal('login')}
@@ -1295,7 +1297,7 @@ function App() {
             <Route
               path="/fundamentals"
               element={
-                <Suspense fallback={<div className="page-loading">Loading…</div>}>
+                <Suspense fallback={<div className="page-loading">טוענים…</div>}>
                   <FundamentalsPage
                     onUpgrade={() => openUpgradeModal()}
                     onSignIn={() => openAuthModal('login')}
@@ -1308,30 +1310,32 @@ function App() {
             <Route
               path="/watchlist"
               element={
-                <WatchlistPage
-                  watchlist={watchlist}
-                  watchlistData={watchlistData}
-                  watchlistDataAsOf={watchlistDataAsOf}
-                  watchlistQuoteStatus={watchlistQuoteStatus}
-                  watchlistLoading={watchlistLoading}
-                  watchlistError={watchlistError}
-                  refreshWatchlist={refreshWatchlist}
-                  toggleWatchlistTicker={toggleWatchlistTicker}
-                  setWatchlistError={setWatchlistError}
-                  canNotify={canNotify}
-                  user={user}
-                  pushSupported={pushSupported}
-                  pushEnabled={pushEnabled}
-                  pushBusy={pushBusy}
-                  pushError={pushError}
-                  enablePush={enablePush}
-                  disablePush={disablePush}
-                  setShowUpgradeModal={setShowUpgradeModal}
-                  alertLevels={alertLevels}
-                  promptCreateAlert={promptCreateAlert}
-                  onRequireAuth={() => openAuthModal('login')}
-                  onCreateAccount={() => openAuthModal('signup')}
-                />
+                <Suspense fallback={<div className="page-loading">טוענים…</div>}>
+                  <WatchlistPage
+                    watchlist={watchlist}
+                    watchlistData={watchlistData}
+                    watchlistDataAsOf={watchlistDataAsOf}
+                    watchlistQuoteStatus={watchlistQuoteStatus}
+                    watchlistLoading={watchlistLoading}
+                    watchlistError={watchlistError}
+                    refreshWatchlist={refreshWatchlist}
+                    toggleWatchlistTicker={toggleWatchlistTicker}
+                    setWatchlistError={setWatchlistError}
+                    canNotify={canNotify}
+                    user={user}
+                    pushSupported={pushSupported}
+                    pushEnabled={pushEnabled}
+                    pushBusy={pushBusy}
+                    pushError={pushError}
+                    enablePush={enablePush}
+                    disablePush={disablePush}
+                    setShowUpgradeModal={setShowUpgradeModal}
+                    alertLevels={alertLevels}
+                    promptCreateAlert={promptCreateAlert}
+                    onRequireAuth={() => openAuthModal('login')}
+                    onCreateAccount={() => openAuthModal('signup')}
+                  />
+                </Suspense>
               }
             />
 
@@ -1409,7 +1413,7 @@ function App() {
             <Route
               path="/policy"
               element={
-                <Suspense fallback={<div className="page-loading">Loading…</div>}>
+                <Suspense fallback={<div className="page-loading">טוענים…</div>}>
                   <PolicyPage />
                 </Suspense>
               }
@@ -1418,13 +1422,20 @@ function App() {
             <Route
               path="/accessibility"
               element={
-                <Suspense fallback={<div className="page-loading">Loading…</div>}>
+                <Suspense fallback={<div className="page-loading">טוענים…</div>}>
                   <AccessibilityStatementPage />
                 </Suspense>
               }
             />
 
-            <Route path="*" element={<NotFoundPage />} />
+            <Route
+              path="*"
+              element={
+                <Suspense fallback={null}>
+                  <NotFoundPage />
+                </Suspense>
+              }
+            />
           </Routes>
 
           <footer className="site-footer">

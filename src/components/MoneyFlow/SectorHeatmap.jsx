@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatRatio, formatSignedPercent } from '../../utils/format';
+import { formatRatio, formatSignedPercent, formatChange } from '../../utils/format';
 import { sectorName } from '../../utils/marketCopy';
 
 // Sector heat map: one calm tile per sector or industry ETF. Each tile shows
@@ -71,7 +71,7 @@ export default function SectorHeatmap(props) {
             <span className="sector-map-avg">
               ממוצע{' '}
               <bdi dir="ltr" className={average >= 0 ? 'up' : 'down'}>
-                {formatSignedPercent(average, 2)}
+                {formatChange(average, 2)}
               </bdi>
             </span>
           )}
@@ -110,7 +110,7 @@ export default function SectorHeatmap(props) {
               </span>
               <span className="sector-tile-bottom">
                 <bdi dir="ltr" className="sector-tile-change">
-                  {cell.change === null ? '—' : formatSignedPercent(cell.change, 2)}
+                  {cell.change === null ? '—' : formatChange(cell.change, 2)}
                 </bdi>
                 {cell.volRatio !== null && cell.volRatio >= 1.5 && (
                   <span className="sector-tile-badge">

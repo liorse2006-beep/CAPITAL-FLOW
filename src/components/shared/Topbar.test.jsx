@@ -81,7 +81,7 @@ describe('Topbar tier badge', () => {
     expect(screen.queryByRole('link', { name: 'Status' })).not.toBeInTheDocument();
   });
 
-  it('shows the default person avatar and opens the profile entry point', () => {
+  it('shows the default person avatar and opens the profile entry point', async () => {
     render(<Topbar {...baseProps({ user: { id: 1, email: 'user@example.com' } })} />);
 
     expect(screen.getByRole('img', { name: 'תמונת הפרופיל של user@example.com' })).toHaveAttribute(
@@ -94,7 +94,7 @@ describe('Topbar tier badge', () => {
     expect(screen.getByRole('button', { name: 'פתיחת תפריט החשבון' })).toHaveAttribute('aria-controls', 'profile-menu');
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'החשבון וסביבת העבודה' }));
-    expect(screen.getByRole('dialog', { name: 'מרכז החשבון' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'מרכז החשבון' })).toBeInTheDocument();
     expect(screen.getByText('user@example.com')).toBeInTheDocument();
   });
 

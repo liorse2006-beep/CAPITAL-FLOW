@@ -6,10 +6,11 @@ import ScanLoader from '../shared/ScanLoader';
 import ScheduleScan from '../shared/ScheduleScan';
 import MobileResultSort from '../shared/MobileResultSort';
 import ShareScanResults from '../shared/ShareScanResults';
+import TermHint from '../shared/TermHint';
 import { categoryQuota } from '../../utils/quota';
 import useSeo from '../../hooks/useSeo';
 import { sectorName } from '../../utils/marketCopy';
-import { friendlyError, alertLevelLabel, formatPrice, formatSignedPercent } from '../../utils/format';
+import { friendlyError, alertLevelLabel, formatPrice, formatChange } from '../../utils/format';
 
 const MA_OPTIONS = [9, 20, 50, 150];
 const DISTANCE_OPTIONS = [1, 2];
@@ -216,7 +217,7 @@ export default function MAScannerPage({
     );
   };
 
-  const TH = ({ label, field }) =>
+  const TH = ({ label, field, hint }) =>
     React.createElement(
       'th',
       {
@@ -224,6 +225,7 @@ export default function MAScannerPage({
         onClick: () => handleSort(field),
       },
       label,
+      hint && React.createElement(TermHint, { term: hint }),
       sortField === field && React.createElement('span', { className: 'sort-icon' }, sortDir === 'asc' ? '▲' : '▼')
     );
 
@@ -241,7 +243,9 @@ export default function MAScannerPage({
       ? 'נתוני שוק מאומתים אינם זמינים כרגע. אפשר לנסות שוב בעוד כמה דקות.'
       : dataStatus === 'partial'
         ? 'לא נמצאו תוצאות מתאימות בנתונים הזמינים. אפשר לנסות שוב בהמשך.'
-        : 'אין תוצאות שעומדות בתנאי הסינון';
+        : distance < 2
+          ? 'אין מניות במרחק הזה מהממוצע. אפשר להרחיב את המרחק ל-±2% או לבחור ממוצע נע אחר.'
+          : 'אין מניות שעומדות בתנאים כרגע. אפשר לבחור ממוצע נע אחר, טווח זמן שבועי או קבוצת מניות רחבה יותר.';
 
   // Guests can see every filter at full strength — touching any of them
   // (instead of hitting a persistent "sign in" banner up front) is what
@@ -311,7 +315,12 @@ export default function MAScannerPage({
       React.createElement(
         'div',
         { className: 'ma-ctrl-group' },
-        React.createElement('span', { className: 'ma-ctrl-label' }, 'ממוצע נע'),
+        React.createElement(
+          'span',
+          { className: 'ma-ctrl-label' },
+          'ממוצע נע',
+          React.createElement(TermHint, { term: 'movingAverage' })
+        ),
         React.createElement(
           'div',
           { className: 'ma-ctrl-btns' },
@@ -334,7 +343,12 @@ export default function MAScannerPage({
       React.createElement(
         'div',
         { className: 'ma-ctrl-group' },
-        React.createElement('span', { className: 'ma-ctrl-label' }, 'מרחק'),
+        React.createElement(
+          'span',
+          { className: 'ma-ctrl-label' },
+          'מרחק',
+          React.createElement(TermHint, { term: 'maDistance' })
+        ),
         React.createElement(
           'div',
           { className: 'ma-ctrl-btns' },
@@ -721,7 +735,7 @@ export default function MAScannerPage({
                         React.createElement(
                           'span',
                           { className: 'mobile-card-change', style: { color: distColor }, dir: 'ltr' },
-                          formatSignedPercent(r.maDistance)
+                          formatChange(r.maDistance)
                         )
                       )
                     ),
@@ -760,7 +774,7 @@ export default function MAScannerPage({
                   React.createElement(TH, { label: 'שם', field: 'name' }),
                   React.createElement(TH, { label: 'מחיר', field: 'price' }),
                   React.createElement(TH, { label: resultAverage, field: 'maValue' }),
-                  React.createElement(TH, { label: 'מרחק (%)', field: 'maDistance' }),
+                  React.createElement(TH, { label: 'מרחק (%)', field: 'maDistance', hint: 'maDistance' }),
                   React.createElement('th', { className: 'result-actions-col' })
                 )
               ),
@@ -813,7 +827,7 @@ export default function MAScannerPage({
                           React.createElement(
                             'span',
                             { className: 'ma-distance-cell', style: { color: distColor }, dir: 'ltr' },
-                            formatSignedPercent(r.maDistance)
+                            formatChange(r.maDistance)
                           )
                         ),
                         React.createElement(

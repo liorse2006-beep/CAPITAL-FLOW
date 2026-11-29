@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import AlertBell from './AlertBell';
-import ProfileModal from './ProfileModal';
 import UserAvatar from './UserAvatar';
+
+const ProfileModal = lazy(() => import('./ProfileModal'));
 
 function TierBadgeOrUpgrade({ isElite, isPremium, isTrial, user, onUpgrade, onSignIn }) {
   if (isElite) {
@@ -279,34 +280,36 @@ export default function Topbar({
         </div>
       </header>
 
-      {profileModalOpen && (
-        <ProfileModal
-          user={user}
-          getToken={getToken}
-          initialSection={profileModalSection}
-          onClose={() => {
-            setProfileModalOpen(false);
-            setProfileModalSection(null);
-          }}
-          onPasswordChanged={onPasswordChanged}
-          onAccountDeleted={onAccountDeleted}
-          onOpenScheduling={() => {
-            setProfileModalOpen(false);
-            setProfileModalSection(null);
-            onOpenScheduling?.();
-          }}
-          canNotify={canNotify}
-          pushSupported={pushSupported}
-          notificationApiSupported={notificationApiSupported}
-          notificationPermission={notificationPermission}
-          pushEnabled={pushEnabled}
-          pushBusy={pushBusy}
-          pushError={pushError}
-          onEnablePush={onEnablePush}
-          onDisablePush={onDisablePush}
-          onUpgrade={openUpgradeFromProfile}
-        />
-      )}
+      <Suspense fallback={null}>
+        {profileModalOpen && (
+          <ProfileModal
+            user={user}
+            getToken={getToken}
+            initialSection={profileModalSection}
+            onClose={() => {
+              setProfileModalOpen(false);
+              setProfileModalSection(null);
+            }}
+            onPasswordChanged={onPasswordChanged}
+            onAccountDeleted={onAccountDeleted}
+            onOpenScheduling={() => {
+              setProfileModalOpen(false);
+              setProfileModalSection(null);
+              onOpenScheduling?.();
+            }}
+            canNotify={canNotify}
+            pushSupported={pushSupported}
+            notificationApiSupported={notificationApiSupported}
+            notificationPermission={notificationPermission}
+            pushEnabled={pushEnabled}
+            pushBusy={pushBusy}
+            pushError={pushError}
+            onEnablePush={onEnablePush}
+            onDisablePush={onDisablePush}
+            onUpgrade={openUpgradeFromProfile}
+          />
+        )}
+      </Suspense>
 
       <nav className="nav-tabs">
         <button className={'nav-tab ' + (page === 'scanner' ? 'active' : '')} onClick={() => setPage('scanner')}>

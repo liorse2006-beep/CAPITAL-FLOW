@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { fmt, formatPrice, formatSignedPercent } from '../../utils/format';
+import { fmt, formatPrice, formatChange } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
 import useModalA11y from '../../hooks/useModalA11y';
 
@@ -370,7 +370,7 @@ export default function ChartModal({ symbol, name, onClose }) {
               React.createElement(
                 'span',
                 { className: 'chart-modal-change', style: { color: chgColor } },
-                formatSignedPercent(quote.change)
+                formatChange(quote.change)
               )
             ),
           // MA legend

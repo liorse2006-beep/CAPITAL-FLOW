@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import SectorHeatmap from './SectorHeatmap';
+import TermHint from '../shared/TermHint';
 import ScanLoader from '../shared/ScanLoader';
 import ScheduleScan from '../shared/ScheduleScan';
 import MobileResultSort from '../shared/MobileResultSort';
 import ShareScanResults from '../shared/ShareScanResults';
-import { fmt, friendlyError, formatPrice, formatRatio, formatSignedPercent } from '../../utils/format';
+import { fmt, friendlyError, formatPrice, formatRatio, formatChange } from '../../utils/format';
 import { categoryQuota } from '../../utils/quota';
 import { SECTOR_ETFS } from '../../constants';
 import { useAuth } from '../../context/AuthContext';
@@ -316,6 +317,7 @@ export default function MoneyFlow({
                 }}
               >
                 {props.label}
+                {props.hint && <TermHint term={props.hint} />}
                 {flowSort === props.field && <span className="sort-icon">{flowSortDir === 'asc' ? '▲' : '▼'}</span>}
               </th>
             );
@@ -366,7 +368,7 @@ export default function MoneyFlow({
                       <FTH label="סקטור" field="sector" />
                       <FTH label="מחיר" field="price" />
                       <FTH label="שינוי (%)" field="change" />
-                      <FTH label="יחס נפח" field="volRatio" />
+                      <FTH label="יחס נפח" field="volRatio" hint="sectorVolume" />
                       <th>נפח</th>
                       <FTH label="פעילות" field="flow" />
                       <th style={{ width: 120 }}></th>
@@ -398,7 +400,7 @@ export default function MoneyFlow({
                           React.createElement(
                             'td',
                             { className: d.change == null ? '' : d.change >= 0 ? 'col-pos' : 'col-neg', dir: 'ltr' },
-                            formatSignedPercent(d.change, 2)
+                            formatChange(d.change, 2)
                           ),
                           React.createElement(
                             'td',
@@ -604,7 +606,7 @@ export default function MoneyFlow({
                           <span
                             className={'mobile-card-change ' + (d.change == null ? '' : d.change >= 0 ? 'pos' : 'neg')}
                           >
-                            <bdi dir="ltr">{formatSignedPercent(d.change, 2)}</bdi>
+                            <bdi dir="ltr">{formatChange(d.change, 2)}</bdi>
                           </span>
                         </div>
                       </div>

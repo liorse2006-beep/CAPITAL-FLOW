@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import ScanLoader from '../shared/ScanLoader';
 import ScheduleScan from '../shared/ScheduleScan';
 import ElectricBorder from '../shared/ElectricBorder';
@@ -6,7 +6,8 @@ import SectorPickerModal from './SectorPickerModal';
 import useSmoothProgress from '../../hooks/useSmoothProgress';
 import MobileResultSort from '../shared/MobileResultSort';
 import ShareScanResults from '../shared/ShareScanResults';
-import { fmt, friendlyError, alertLevelLabel, formatSignedPercent, formatPrice, formatRatio } from '../../utils/format';
+import TermHint from '../shared/TermHint';
+import { fmt, friendlyError, alertLevelLabel, formatPrice, formatRatio, formatChange } from '../../utils/format';
 import useSeo from '../../hooks/useSeo';
 import { sectorName } from '../../utils/marketCopy';
 
@@ -139,7 +140,7 @@ function isMarketOpenNow() {
   return day !== 0 && day !== 6 && mins >= 570 && mins < 960;
 }
 
-function TH({ label, field, sortField, sortDir, isPremium, onSort, onSortReset }) {
+function TH({ label, field, hint, sortField, sortDir, isPremium, onSort, onSortReset }) {
   return (
     <th
       className={sortField === field ? 'active' : ''}
@@ -148,6 +149,7 @@ function TH({ label, field, sortField, sortDir, isPremium, onSort, onSortReset }
       style={isPremium ? {} : { cursor: 'default' }}
     >
       {label}
+      {hint && <TermHint term={hint} />}
       {sortField === field && isPremium && <span className="sort-icon">{sortDir === 'asc' ? '▲' : '▼'}</span>}
     </th>
   );
@@ -224,6 +226,15 @@ export default function ScannerPage({
   });
   const [currentTime, setCurrentTime] = useState(null);
   const [showSectorModal, setShowSectorModal] = useState(false);
+  // "Try a lower ratio" from the empty state: change the filter, then run the
+  // scan once the new value is in place.
+  const relaxPending = useRef(false);
+  useEffect(() => {
+    if (!relaxPending.current || scanning) return;
+    relaxPending.current = false;
+    startScan();
+  }, [minRatio, scanning, startScan]);
+  const relaxedRatio = Number(minRatio) > 1.2 ? '1.2' : null;
 
   useEffect(() => {
     const updateCurrentTime = () => setCurrentTime(new Date());
@@ -352,7 +363,7 @@ export default function ScannerPage({
                                 : 'live-feed-chg down'
                           }
                         >
-                          <bdi dir="ltr">{formatSignedPercent(r.change)}</bdi>
+                          <bdi dir="ltr">{formatChange(r.change)}</bdi>
                         </span>
                       </div>
                     </div>
@@ -812,6 +823,27 @@ export default function ScannerPage({
                   : scanDataStatus === 'partial'
                     ? 'לא נמצאו תוצאות מתאימות בנתונים הזמינים. אפשר לנסות שוב בהמשך.'
                     : 'אף מניה לא עמדה בתנאי הסינון.'}
+                {scanDataStatus !== 'unavailable' && scanDataStatus !== 'partial' && (
+                  <div className="no-match-help">
+                    <p>
+                      {relaxedRatio
+                        ? 'אפשר לנסות סף נמוך יותר: יחס נפח 1.2 מוצא יותר מניות שנסחרות מעל הרגיל.'
+                        : 'אפשר לנסות קבוצת מניות רחבה יותר, או לחזור מאוחר יותר במהלך יום המסחר.'}
+                    </p>
+                    {relaxedRatio && filtersUnlocked && (
+                      <button
+                        type="button"
+                        className="no-match-action"
+                        onClick={() => {
+                          setMinRatio(relaxedRatio);
+                          relaxPending.current = true;
+                        }}
+                      >
+                        סריקה עם יחס נפח 1.2
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -893,6 +925,7 @@ export default function ScannerPage({
                         />
                         <TH
                           label="שווי שוק"
+                          hint="marketCap"
                           field="marketCap"
                           sortField={sortField}
                           sortDir={sortDir}
@@ -920,6 +953,7 @@ export default function ScannerPage({
                         />
                         <TH
                           label="RVOL"
+                          hint="rvol"
                           field="volumeRatio"
                           sortField={sortField}
                           sortDir={sortDir}
@@ -989,7 +1023,7 @@ export default function ScannerPage({
                             <bdi dir="ltr">{formatPrice(r.price)}</bdi>
                           </td>
                           <td className={r.change == null ? '' : r.change >= 0 ? 'col-pos' : 'col-neg'}>
-                            <bdi dir="ltr">{formatSignedPercent(r.change)}</bdi>
+                            <bdi dir="ltr">{formatChange(r.change)}</bdi>
                           </td>
                           <td>
                             <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}>
@@ -1188,16 +1222,20 @@ export default function ScannerPage({
                           <span
                             className={'mobile-card-change ' + (r.change == null ? '' : r.change >= 0 ? 'pos' : 'neg')}
                           >
-                            <bdi dir="ltr">{formatSignedPercent(r.change)}</bdi>
+                            <bdi dir="ltr">{formatChange(r.change)}</bdi>
                           </span>
                         </div>
                         <div className="mobile-result-card-grid">
                           <div className="mobile-result-card-stat">
-                            <span className="mobile-result-card-label">שווי שוק</span>
+                            <span className="mobile-result-card-label">
+                              שווי שוק <TermHint term="marketCap" />
+                            </span>
                             <span className="mobile-result-card-value">{r.marketCap > 0 ? fmt(r.marketCap) : '—'}</span>
                           </div>
                           <div className="mobile-result-card-stat">
-                            <span className="mobile-result-card-label">RVOL</span>
+                            <span className="mobile-result-card-label">
+                              RVOL <TermHint term="rvol" />
+                            </span>
                             {r.rvol && r.rvol > 0 ? (
                               <span className="vol-ratio-pill rvol-active mobile-result-card-value">
                                 <bdi dir="ltr">{formatRatio(r.rvol)}</bdi>

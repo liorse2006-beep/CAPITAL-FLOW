@@ -1,5 +1,5 @@
 import React from 'react';
-import { fmt, formatPrice, formatRatio, formatSignedPercent } from '../../utils/format';
+import { fmt, formatPrice, formatRatio, formatChange } from '../../utils/format';
 import useModalA11y from '../../hooks/useModalA11y';
 import { SECTOR_ETFS } from '../../constants';
 import { flowLabel } from '../../utils/marketCopy';
@@ -168,7 +168,7 @@ function ScheduledScanResultsPanel({ notification, onClose, isInWatchlist, toggl
                     }
                     data-label="שינוי"
                   >
-                    <bdi dir="ltr">{formatSignedPercent(r.change)}</bdi>
+                    <bdi dir="ltr">{formatChange(r.change)}</bdi>
                   </span>
                   <span className="scheduled-results-signal" data-label={isSectorScan ? 'יחס נפח' : 'אות'}>
                     {hasRatio ? (

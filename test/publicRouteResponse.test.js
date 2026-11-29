@@ -33,5 +33,5 @@ test('trial expiry cannot automatically open a paywall when a page loads', () =>
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.jsx'), 'utf8');
   assert.doesNotMatch(source, /trialEndedAutoShownRef|queueMicrotask\(\(\) => setShowTrialEndedModal\(true\)\)/);
   assert.match(source, /function onTrialEnded\(\)\s*\{\s*setShowTrialEndedModal\(true\)/);
-  assert.match(source, /path="\*" element=\{<NotFoundPage \/>\}/);
+  assert.match(source, /path="\*"\s*element=\{\s*<Suspense[^>]*>\s*<NotFoundPage \/>/);
 });

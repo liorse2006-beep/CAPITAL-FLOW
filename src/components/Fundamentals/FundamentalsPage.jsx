@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import useSeo from '../../hooks/useSeo';
+import TermHint from '../shared/TermHint';
 import { friendlyError, formatPrice } from '../../utils/format';
 
 const SYMBOL_RE = /^[A-Za-z0-9.-]{1,10}$/;
@@ -564,7 +565,10 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
                 return (
                   <div key={m.key} className="fund-tile">
                     <div className="fund-tile-top">
-                      <span className="fund-tile-label">{m.label}</span>
+                      <span className="fund-tile-label">
+                        {m.label}
+                        <TermHint term={m.key} />
+                      </span>
                       <span className="fund-tile-sub">{m.sub}</span>
                     </div>
                     {unverified ? (
