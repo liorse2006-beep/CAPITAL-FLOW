@@ -250,10 +250,9 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
   const hasAccess = !!(user && (user.is_premium || user.elite_access));
 
   const [symbolInput, setSymbolInput] = useState('');
-  // Starts with nothing selected — every toggle is off until the customer
-  // actually picks one themselves, rather than defaulting to "everything
-  // chosen" and making them deselect what they don't want.
-  const [selectedMetrics, setSelectedMetrics] = useState(() => new Set());
+  // Every metric is on by default: type a symbol and see the full picture at
+  // once. The toggles still narrow the view for anyone who wants less.
+  const [selectedMetrics, setSelectedMetrics] = useState(() => new Set(ALL_METRIC_KEYS));
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);

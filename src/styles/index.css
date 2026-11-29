@@ -16233,3 +16233,65 @@ html.a11y-highlight-links a {
     bottom: calc(80px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* ── Calmer chrome ────────────────────────────────────────────────────────
+   Gold is the only accent for actions and the brand; green and red only mean
+   up and down. The trial badge follows the gold outline style. */
+.topbar-premium-badge.tier-trial {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: none;
+}
+.topbar-premium-badge.tier-trial:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* ── Results table: clean rows instead of heavy cards ─────────────────── */
+.signal-rail-results .table-wrap table {
+  border-spacing: 0;
+}
+.signal-rail-results .table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--border-strong);
+}
+.signal-rail-results .table-wrap tbody td,
+.signal-rail-results .table-wrap tbody td:first-child,
+.signal-rail-results .table-wrap tbody td:last-child {
+  padding-block: 14px;
+  background: transparent;
+  border-top: 0;
+  border-inline: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.signal-rail-results .table-wrap tbody td:first-child {
+  padding-inline-start: 12px;
+}
+.signal-rail-results .table-wrap tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.025);
+  border-top-color: transparent;
+  border-bottom-color: var(--border);
+}
+.signal-rail-results .col-rank {
+  color: var(--text-3);
+}
+
+/* Buttons carry Hebrew words: always the text face, never the monospace. */
+#root button:not(.cf-landing-page *):not(.otp-digit) {
+  font-family: var(--font);
+  text-transform: none;
+}
+
+/* Fundamentals: with every metric on by default, selected chips stay quiet;
+   only the dot marks them. */
+.fund-toggle.active {
+  border-color: var(--border-strong);
+  background: var(--bg-2);
+  box-shadow: none;
+}
+.fund-toggle.active .fund-toggle-label {
+  color: var(--text-0);
+}

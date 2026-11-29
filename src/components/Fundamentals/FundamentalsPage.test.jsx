@@ -97,21 +97,18 @@ describe('FundamentalsPage — Premium user with a lookup result', () => {
     return { ...utils, fetchMock };
   }
 
-  it('starts with no attribute selected, so a lookup shows the empty-selection hint rather than every tile', async () => {
+  it('starts with every metric selected, so a lookup shows the full picture at once', async () => {
     const user = userEvent.setup();
     renderPremiumPage();
 
     await screen.findByPlaceholderText(/סימול מניה/);
-    // None of the seven toggle buttons should read as pressed before the
-    // customer has touched any of them.
-    expect(screen.getByRole('button', { name: 'מניות סחירות' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'מניות סחירות' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.type(screen.getByPlaceholderText(/סימול מניה/), 'AAPL');
     await user.click(screen.getByText('בדיקת מניה'));
 
     expect(await screen.findByText('Apple Inc.')).toBeInTheDocument();
-    expect(screen.getByText(/לא נבחרו מדדים/)).toBeInTheDocument();
-    expect(screen.queryByText('1.45')).not.toBeInTheDocument();
+    expect(screen.queryByText(/לא נבחרו מדדים/)).not.toBeInTheDocument();
   });
 
   it('runs a lookup and shows the result, with an unverified field flagged distinctly instead of a value', async () => {
@@ -126,7 +123,6 @@ describe('FundamentalsPage — Premium user with a lookup result', () => {
     // lookup — wait on the company name instead, which stays unique.
     expect(await screen.findByText('Apple Inc.')).toBeInTheDocument();
     // Nothing is selected by default — turn every tile on to check them.
-    await user.click(screen.getByRole('button', { name: /בחירת הכול/i }));
 
     expect(screen.getByText('הנתון לא אומת. אפשר לנסות שוב בהמשך')).toBeInTheDocument();
     // A field Finnhub actually answered must never be replaced by the
@@ -147,7 +143,6 @@ describe('FundamentalsPage — Premium user with a lookup result', () => {
     await user.type(screen.getByPlaceholderText(/סימול מניה/), 'AAPL');
     await user.click(screen.getByText('בדיקת מניה'));
     await screen.findByText('Apple Inc.');
-    await user.click(screen.getByRole('button', { name: /בחירת הכול/i }));
 
     expect(screen.getByText('31.20')).toBeInTheDocument();
     expect(screen.getByText('24.80')).toBeInTheDocument();
@@ -183,7 +178,6 @@ describe('FundamentalsPage — Premium user with a lookup result', () => {
 
     // Nothing is selected by default — select everything first so this
     // test can exercise deselecting a single one against a known baseline.
-    await user.click(screen.getByRole('button', { name: /בחירת הכול/i }));
 
     // "Debt / Equity" appears twice while its tile is shown: the filter chip
     // and the result tile. Deselecting removes the tile, leaving just the chip.

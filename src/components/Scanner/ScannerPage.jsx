@@ -475,41 +475,40 @@ export default function ScannerPage({
               </div>
             </div>
 
-            {scanMode && (
-              <div className="scan-filters-actions">
-                <button className="scan-btn scan-mode-go" onClick={startScan} disabled={scanning}>
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                  </svg>
-                  <span className="scan-mode-go-label">התחל סריקה</span>
-                </button>
-                <ScheduleScan
-                  scanType="capitalFlow"
-                  user={user}
-                  onUpgrade={onUpgrade}
-                  onSignIn={onSignIn}
-                  pushSupported={pushSupported}
-                  pushEnabled={pushEnabled}
-                  pushBusy={pushBusy}
-                  pushError={pushError}
-                  onEnablePush={onEnablePush}
-                />
-                {!isPremium && scanMeta && scanMeta.tier === 'premium' && (
-                  <span className="scan-limit-topbar">
-                    {(scanMeta.premium ? scanMeta.premium.left : 5) + '/5 סריקות נותרו היום'}
-                  </span>
-                )}
-              </div>
-            )}
+            {/* No universe chosen yet means the full scan; the button is always there. */}
+            <div className="scan-filters-actions">
+              <button className="scan-btn scan-mode-go" onClick={startScan} disabled={scanning}>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+                <span className="scan-mode-go-label">התחל סריקה</span>
+              </button>
+              <ScheduleScan
+                scanType="capitalFlow"
+                user={user}
+                onUpgrade={onUpgrade}
+                onSignIn={onSignIn}
+                pushSupported={pushSupported}
+                pushEnabled={pushEnabled}
+                pushBusy={pushBusy}
+                pushError={pushError}
+                onEnablePush={onEnablePush}
+              />
+              {!isPremium && scanMeta && scanMeta.tier === 'premium' && (
+                <span className="scan-limit-topbar">
+                  {(scanMeta.premium ? scanMeta.premium.left : 5) + '/5 סריקות נותרו היום'}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="scan-mode-options-head">
@@ -518,7 +517,7 @@ export default function ScannerPage({
           </div>
           <div className="scan-mode-options">
             {SCAN_MODE_OPTIONS.map((cfg) => {
-              const isActive = scanMode === cfg.mode;
+              const isActive = scanMode === cfg.mode || (scanMode === null && cfg.mode === 'all');
               return (
                 <button
                   key={cfg.mode}
