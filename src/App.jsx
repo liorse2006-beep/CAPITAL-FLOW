@@ -17,6 +17,7 @@ import { useAuth } from './context/AuthContext';
 import { track } from './analytics';
 import PushPermissionPrompt from './components/shared/PushPermissionPrompt';
 import InstallPrompt from './components/shared/InstallPrompt';
+import { markFirstScanDone } from './utils/promptQueue';
 import UpgradeModal from './components/shared/UpgradeModal';
 import TrialEndedModal from './components/shared/TrialEndedModal';
 import PilotGate from './components/shared/PilotGate';
@@ -125,7 +126,10 @@ function App() {
       setCacheAge(data.cacheAge || 0);
       setRestoredFromLastScan(restored);
       setScanMeta({ tier: data.tier, isPremium: data.isPremium, premium: data.premium, free: data.free });
-      if (!restored) track('scan_run', { scanMode: scanMode || 'all', resultCount: data.results.length });
+      if (!restored) {
+        track('scan_run', { scanMode: scanMode || 'all', resultCount: data.results.length });
+        markFirstScanDone();
+      }
     },
     onStartError({ status, data }) {
       if (status === 401) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import useInstallPrompt from '../../hooks/useInstallPrompt';
+import { markPromptShown, usePromptGate } from '../../utils/promptQueue';
 import { useUiLanguage } from '../../context/UiLanguageContext';
 import { copyFor } from '../../utils/landingUiCopy';
 
@@ -8,13 +9,17 @@ export default function InstallPrompt() {
   const copy = (value) => copyFor(language, value);
   const { canShow, isIOS, triggerInstall, dismiss } = useInstallPrompt();
   const [visible, setVisible] = useState(false);
+  const gateOpen = usePromptGate('install');
 
   // Delay appearance slightly so it doesn't feel instant/jarring
   useEffect(() => {
-    if (!canShow) return;
-    const t = setTimeout(() => setVisible(true), 2500);
+    if (!canShow || !gateOpen) return;
+    const t = setTimeout(() => {
+      markPromptShown();
+      setVisible(true);
+    }, 2500);
     return () => clearTimeout(t);
-  }, [canShow]);
+  }, [canShow, gateOpen]);
 
   if (!visible) return null;
 

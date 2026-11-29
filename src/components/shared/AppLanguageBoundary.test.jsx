@@ -11,6 +11,11 @@ import useInstallPrompt from '../../hooks/useInstallPrompt';
 import { BILLING_COUNTRIES } from '../../utils/billingCountries';
 
 vi.mock('../../hooks/useInstallPrompt', () => ({ default: vi.fn() }));
+vi.mock('../../utils/promptQueue', () => ({
+  usePromptGate: () => true,
+  markPromptShown: vi.fn(),
+  notifyPromptsChanged: vi.fn(),
+}));
 
 function renderChrome(language) {
   return render(

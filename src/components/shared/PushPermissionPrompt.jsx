@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { markPromptShown, usePromptGate } from '../../utils/promptQueue';
 
 export default function PushPermissionPrompt({ user, canNotify, pushSupported, pushBusy, pushError, enablePush }) {
   const [dismissed, setDismissed] = useState(false);
+  const gateOpen = usePromptGate('push');
 
   // Everyone with Elite feature access gets asked — that includes every
   // account during its 7-day free trial, not just paid Elite. Fall back to
@@ -23,7 +25,12 @@ export default function PushPermissionPrompt({ user, canNotify, pushSupported, p
     typeof Notification !== 'undefined' &&
     Notification.permission === 'default' &&
     !alreadyPrompted &&
-    !dismissed;
+    !dismissed &&
+    gateOpen;
+
+  useEffect(() => {
+    if (canShow) markPromptShown();
+  }, [canShow]);
 
   if (!canShow) return null;
 

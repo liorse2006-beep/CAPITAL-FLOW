@@ -1,6 +1,7 @@
 import { useUiLanguage } from '../../context/UiLanguageContext';
 import { copyFor } from '../../utils/landingUiCopy';
 import { useState } from 'react';
+import { notifyPromptsChanged } from '../../utils/promptQueue';
 import { hasAnswered, giveConsent, revokeConsent } from '../../analytics';
 
 const styles = `
@@ -111,11 +112,13 @@ export default function CookieConsent() {
 
   function handleAccept() {
     giveConsent();
+    notifyPromptsChanged();
     setVisible(false);
   }
 
   function handleDecline() {
     revokeConsent();
+    notifyPromptsChanged();
     setVisible(false);
   }
 
