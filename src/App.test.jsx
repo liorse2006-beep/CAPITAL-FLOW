@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import App from './App';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -242,10 +242,14 @@ describe('App routing', () => {
   it('keeps Capital Flow inside the app when navigating from another app route', async () => {
     renderAt('/watchlist');
 
-    fireEvent.click(screen.getByRole('button', { name: 'נפח חריג' }));
+    const topNav = () => within(document.querySelector('.nav-tabs')).getByRole('button', { name: 'נפח חריג' });
+    fireEvent.click(topNav());
 
     await waitFor(() => expect(screen.getByText('סריקה מלאה')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'נפח חריג' }).className).toMatch(/active/);
+    expect(topNav().className).toMatch(/active/);
+    expect(within(document.querySelector('.bottom-nav')).getByRole('button', { name: 'נפח חריג' }).className).toMatch(
+      /active/
+    );
   });
 
   it('processes a second checkout success in the same mounted App instance', async () => {
