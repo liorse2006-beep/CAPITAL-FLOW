@@ -16160,3 +16160,76 @@ html.a11y-highlight-links a {
 #root :not(.cf-landing-page, .cf-landing-page *) {
   letter-spacing: normal;
 }
+
+/* ── Phone navigation: one-row header + bottom tab bar ─────────────────── */
+.bottom-nav {
+  display: none;
+}
+@media (max-width: 768px) {
+  .nav-tabs {
+    display: none;
+  }
+  .topbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .topbar-left,
+  .topbar-right {
+    flex-wrap: nowrap;
+  }
+  .product-release-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+  .bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 900;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(10, 10, 10, 0.94);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-strong);
+  }
+  .bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 2px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .bottom-nav-item span {
+    white-space: nowrap;
+  }
+  .bottom-nav-item.active {
+    color: var(--accent);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .bottom-nav-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* Room for the bar: page content and floating controls sit above it. */
+  .app {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .a11y-widget,
+  .cc-card,
+  .toast,
+  .install-prompt,
+  .install-prompt-banner {
+    bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+}

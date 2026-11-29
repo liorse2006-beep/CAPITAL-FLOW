@@ -328,6 +328,88 @@ export default function Topbar({
           רשימת מעקב
         </button>
       </nav>
+
+      {/* Phones: the same five destinations as an app-style bar at the bottom. */}
+      <nav className="bottom-nav" aria-label="ניווט ראשי">
+        {BOTTOM_NAV.map((item) => (
+          <button
+            key={item.page}
+            type="button"
+            className={'bottom-nav-item' + (page === item.page ? ' active' : '')}
+            aria-current={page === item.page ? 'page' : undefined}
+            onClick={() => setPage(item.page)}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {item.icon}
+            </svg>
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
     </>
   );
 }
+
+const BOTTOM_NAV = [
+  {
+    page: 'scanner',
+    label: 'נפח חריג',
+    icon: (
+      <>
+        <path d="M4 20V10" />
+        <path d="M10 20V4" />
+        <path d="M16 20v-7" />
+        <path d="M22 20H2" />
+      </>
+    ),
+  },
+  {
+    page: 'flow',
+    label: 'סקטורים',
+    icon: (
+      <>
+        <rect x="3" y="3" width="8" height="8" rx="1.5" />
+        <rect x="13" y="3" width="8" height="5" rx="1.5" />
+        <rect x="13" y="10" width="8" height="11" rx="1.5" />
+        <rect x="3" y="13" width="8" height="8" rx="1.5" />
+      </>
+    ),
+  },
+  {
+    page: 'ma',
+    label: 'ממוצעים',
+    icon: (
+      <>
+        <path d="M3 17c3-1 4-8 8-8s5 6 10 4" />
+        <path d="M3 21h18" />
+      </>
+    ),
+  },
+  {
+    page: 'fundamentals',
+    label: 'פנדמנטלי',
+    icon: (
+      <>
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M8 8h8" />
+        <path d="M8 12h8" />
+        <path d="M8 16h5" />
+      </>
+    ),
+  },
+  {
+    page: 'watchlist',
+    label: 'מעקב',
+    icon: <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />,
+  },
+];
