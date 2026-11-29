@@ -19,6 +19,10 @@ const SECTORS = {
   'Consumer Cyclical': 'צריכה מחזורית',
   'Consumer Defensive': 'צריכה בסיסית',
   'Basic Materials': 'חומרי גלם',
+  // Industry ETFs shown next to the sectors.
+  Software: 'תוכנה',
+  Telecom: 'טלקום',
+  'Oil & Gas E&P': 'נפט וגז',
 };
 export function sectorName(value) {
   return SECTORS[value] || value || '—';

@@ -7888,23 +7888,6 @@ html.a11y-highlight-links a {
   thead th {
     padding: 7px 12px;
   }
-
-  /* Sector heatmap — the desktop 6-column grid (with cells spanning 1-3
-     columns by volume) truncates every sector name on a narrow screen.
-     Collapse to a plain 2-column grid; the !important is required because
-     the component sets grid-template-columns/grid-column as inline styles,
-     which normally beat stylesheet rules regardless of media query. */
-  .sector-heatmap-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 6px !important;
-  }
-  .sector-heatmap-cell {
-    grid-column: span 1 !important;
-    min-height: 76px !important;
-  }
-  .sector-heatmap-legend {
-    gap: 10px 14px !important;
-  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -15973,4 +15956,189 @@ html.a11y-highlight-links a {
 .scanner-results-table :is(th, td):nth-child(3),
 .ma-results-table :is(th, td):nth-child(3) {
   text-align: right;
+}
+
+/* ── Sector heat map ─────────────────────────────────────────────────────── */
+.sector-map {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.sector-map--empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sector-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sector-map-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sector-map-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.sector-map-title span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sector-map-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.sector-map-count.up,
+.sector-map .up {
+  color: #4ade80;
+}
+.sector-map-count.down,
+.sector-map .down {
+  color: #f87171;
+}
+.sector-map-avg bdi {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.sector-map-notice {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--text-2);
+  background: rgba(113, 113, 122, 0.08);
+  border-bottom: 1px solid var(--border);
+}
+.sector-map-notice.is-warning {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.08);
+}
+.sector-map-notice.is-error {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+}
+.sector-map-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 92px;
+  grid-auto-flow: dense;
+  gap: 6px;
+  padding: 10px;
+}
+.sector-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  color: var(--text-1);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+.sector-tile:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.sector-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sector-tile--xl {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.sector-tile--wide {
+  grid-column: span 2;
+}
+.sector-tile-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.sector-tile-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sector-tile-symbol {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(244, 244, 245, 0.5);
+  flex-shrink: 0;
+}
+.sector-tile-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sector-tile-change {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sector-tile--xl .sector-tile-name {
+  font-size: 17px;
+}
+.sector-tile--xl .sector-tile-change {
+  font-size: 30px;
+}
+.sector-tile.is-up .sector-tile-change {
+  color: #86efac;
+}
+.sector-tile.is-down .sector-tile-change {
+  color: #fca5a5;
+}
+.sector-tile.is-flat .sector-tile-change {
+  color: var(--text-3);
+}
+.sector-tile-badge {
+  font-size: 11px;
+  color: rgba(244, 244, 245, 0.75);
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .sector-map-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 82px;
+  }
+  .sector-tile--xl {
+    grid-row: span 1;
+  }
+  .sector-tile--xl .sector-tile-change {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sector-tile {
+    transition: none;
+  }
 }
