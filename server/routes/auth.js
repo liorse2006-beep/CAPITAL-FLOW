@@ -30,7 +30,7 @@ const {
   sendWelcomeEmail,
   sendNewSignupAdminAlert,
 } = require('../services/email');
-const { requireAuth, invalidateUserSessions, invalidateUserEntitlement } = require('../middleware/authMiddleware');
+const { requireAuth, invalidateUserSessions } = require('../middleware/authMiddleware');
 const { eliteAccess } = require('../services/scanQuota');
 const {
   authLimiter,
