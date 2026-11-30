@@ -7,6 +7,7 @@ import useSmoothProgress from '../../hooks/useSmoothProgress';
 import MobileResultSort from '../shared/MobileResultSort';
 import ShareScanResults from '../shared/ShareScanResults';
 import TermHint from '../shared/TermHint';
+import { VolumeHighlights } from '../shared/MarketHighlights';
 import { fmt, friendlyError, alertLevelLabel, formatPrice, formatRatio, formatChange } from '../../utils/format';
 import useSeo from '../../hooks/useSeo';
 import { sectorName } from '../../utils/marketCopy';
@@ -416,6 +417,7 @@ export default function ScannerPage({
       {/* Scan mode selector — shown before scanning, FIRST thing user sees */}
       {!results && !scanning && (
         <div className="scan-mode-wrap">
+          <VolumeHighlights onScan={startScan} />
           <div className="scan-mode-header">
             <div className="scan-mode-kicker">סריקת שוק / 01</div>
             <h2 className="scan-mode-title">בחירת מניות לסריקה</h2>
@@ -818,6 +820,11 @@ export default function ScannerPage({
 
             {sorted.length === 0 ? (
               <div className="no-match">
+                {scanDataStatus !== 'unavailable' && (
+                  <div className="no-match-highlights">
+                    <VolumeHighlights />
+                  </div>
+                )}
                 {scanDataStatus === 'unavailable'
                   ? 'נתוני שוק מאומתים אינם זמינים כרגע. אפשר לנסות שוב בעוד כמה דקות.'
                   : scanDataStatus === 'partial'

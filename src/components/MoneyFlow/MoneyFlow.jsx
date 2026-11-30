@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import SectorHeatmap from './SectorHeatmap';
 import TermHint from '../shared/TermHint';
+import { useHighlights, sessionLabel } from '../shared/MarketHighlights';
 import ScanLoader from '../shared/ScanLoader';
 import ScheduleScan from '../shared/ScheduleScan';
 import MobileResultSort from '../shared/MobileResultSort';
@@ -132,6 +133,8 @@ export default function MoneyFlow({
   SECTOR_ETFS.forEach(function (s) {
     etfMap[s.ticker] = s;
   });
+  const highlights = useHighlights();
+  const previewSectors = highlights && highlights.sectors && highlights.sectors.length ? highlights.sectors : null;
 
   return (
     <div className="page-content">
@@ -208,7 +211,28 @@ export default function MoneyFlow({
           )
         )}
 
-      {!flowData && !loading && (
+      {!flowData && !loading && previewSectors && (
+        <div className="mh-flow-preview">
+          <SectorHeatmap flowData={previewSectors} etfMap={etfMap} onSectorClick={function () {}} />
+          <div className="mh-flow-cta">
+            <p>
+              מוצגת הסגירה של {sessionLabel(highlights.session)}.{' '}
+              {user ? 'לנתונים עדכניים עם הסקטורים המובילים והאחזקות שלהם:' : 'לנתונים עדכניים, פירוט ואחזקות:'}
+            </p>
+            {user ? (
+              <button className="empty-rich-cta" onClick={fetchFlow}>
+                רענון נתונים <span aria-hidden="true">←</span>
+              </button>
+            ) : (
+              <button className="empty-rich-cta" onClick={onCreateAccount || onSignIn}>
+                פתיחת חשבון <span aria-hidden="true">←</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!flowData && !loading && !previewSectors && (
         <div className="empty-rich">
           <div className="empty-rich-skeleton">
             {[0, 1, 2, 3, 4, 5].map(function (i) {

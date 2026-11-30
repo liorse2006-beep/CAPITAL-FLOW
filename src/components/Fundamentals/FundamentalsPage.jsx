@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import useSeo from '../../hooks/useSeo';
 import TermHint from '../shared/TermHint';
+import { QuickPicks } from '../shared/MarketHighlights';
 import { friendlyError, formatPrice } from '../../utils/format';
 
 const SYMBOL_RE = /^[A-Za-z0-9.-]{1,10}$/;
@@ -430,6 +431,7 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
           </button>
         </form>
 
+        {!result && !loading && <QuickPicks onPick={lookupRecent} />}
         {recentTickers.length > 0 && (
           <div className="fund-recent">
             <span className="fund-recent-label">חיפושים אחרונים</span>

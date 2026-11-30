@@ -7,6 +7,7 @@ import ScheduleScan from '../shared/ScheduleScan';
 import MobileResultSort from '../shared/MobileResultSort';
 import ShareScanResults from '../shared/ShareScanResults';
 import TermHint from '../shared/TermHint';
+import { MaHighlights } from '../shared/MarketHighlights';
 import { categoryQuota } from '../../utils/quota';
 import useSeo from '../../hooks/useSeo';
 import { sectorName } from '../../utils/marketCopy';
@@ -307,6 +308,7 @@ export default function MAScannerPage({
     ),
 
     // ── Controls panel ───────────────────────────────────────────────────────
+    !results && !loading && React.createElement(MaHighlights),
     React.createElement(
       'div',
       { className: 'ma-controls' },

@@ -16385,3 +16385,191 @@ html.a11y-highlight-links a {
 .term-hint-pop a:hover {
   text-decoration: underline;
 }
+
+/* ── Opening-state market highlights ─────────────────────────────────── */
+.mh {
+  margin: 4px 0 22px;
+  padding: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%),
+    var(--bg-1);
+}
+.mh-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.mh-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mh-head h3 {
+  margin: 0;
+  color: var(--text-0);
+  font-size: 18px;
+  font-weight: 700;
+}
+.mh-cta {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #1a1200;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mh-cta:hover {
+  filter: brightness(1.08);
+}
+.mh-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.mh-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-2);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+.mh-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.mh-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mh-card-top b {
+  font-family: var(--mono);
+  font-size: 17px;
+  color: var(--text-0);
+}
+.mh-card-metric {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mh-card-name {
+  color: var(--text-2);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+.mh-card-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--mono);
+}
+.mh-card-price {
+  color: var(--text-0);
+  font-size: 15px;
+}
+.mh-card.is-up .mh-card-change {
+  color: #4ade80;
+}
+.mh-card.is-down .mh-card-change {
+  color: #f87171;
+}
+.mh-picks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 4px;
+}
+.mh-picks-label {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.mh-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--text-1);
+  font-size: 13px;
+  cursor: pointer;
+}
+.mh-pick b {
+  font-family: var(--mono);
+  color: var(--text-0);
+}
+.mh-pick:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.mh-flow-preview .sector-map {
+  margin-bottom: 12px;
+}
+.mh-flow-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-1);
+}
+.mh-flow-cta p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.mh-flow-cta .empty-rich-cta {
+  width: auto;
+  margin: 0;
+}
+@media (max-width: 768px) {
+  .mh {
+    padding: 14px;
+  }
+  .mh-grid {
+    grid-template-columns: 1fr;
+  }
+  .mh-cta {
+    width: 100%;
+  }
+}
+.mh-flow-cta .empty-rich-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  white-space: nowrap;
+}
+.no-match-highlights {
+  margin: -24px 0 22px;
+  text-align: start;
+}
