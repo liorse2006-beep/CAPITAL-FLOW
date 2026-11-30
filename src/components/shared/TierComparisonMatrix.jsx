@@ -85,40 +85,57 @@ function PlanAction({ column, userTier, trialEnded, payingTier, onCheckout }) {
   );
 }
 
+// What each paid plan is for, in one line, and the four things that matter
+// most. The complete row-by-row list stays available under "full comparison".
+const PLAN_STORY = {
+  premium: {
+    tagline: 'לבדיקה יומית של השוק',
+    highlights: [
+      '5 סריקות שוק ב-24 שעות',
+      'ניתוח פנדמנטלי ללא הגבלה',
+      'גרפי מחיר, סינון ומיון מתקדם',
+      'עד 5 סקטורים בכל סריקה',
+    ],
+  },
+  elite: {
+    tagline: 'הכלים המלאים, כולל התראות אוטומטיות',
+    highlights: ['סריקות ללא הגבלה', 'התראות לטלפון 24/7', 'סריקות מתוזמנות והתראות אישיות', 'כל מה שיש ב-Premium'],
+  },
+};
+
 function PlanCard({ column, userTier, trialEnded, payingTier, onCheckout }) {
   const language = useUiLanguage();
   const headingId = 'tier-matrix-' + column.key + '-heading';
+  const story = PLAN_STORY[column.key] || { tagline: '', highlights: [] };
 
   return (
     <article className={'tier-matrix-plan ' + (column.featured ? 'is-featured' : '')} aria-labelledby={headingId}>
       <header className="tier-matrix-plan-heading">
-        {column.featured && <span className="tier-matrix-popular">{copyFor(language, 'Most popular')}</span>}
-        <h3 id={headingId} className="tier-matrix-plan-name">
-          {column.label}
-        </h3>
-        <strong className="tier-matrix-plan-price" dir="ltr">
-          {column.price}
-        </strong>
+        <div className="tier-matrix-plan-title-row">
+          <h3 id={headingId} className="tier-matrix-plan-name">
+            {column.label}
+          </h3>
+          {column.featured && <span className="tier-matrix-popular">{copyFor(language, 'Most popular')}</span>}
+        </div>
+        <p className="tier-matrix-plan-tagline">{story.tagline}</p>
+        <div className="tier-matrix-plan-price-row">
+          <strong className="tier-matrix-plan-price" dir="ltr">
+            {column.price}
+          </strong>
+          <span className="tier-matrix-plan-once">תשלום חד פעמי לכל החיים</span>
+        </div>
         <span className="tier-matrix-plan-details">{planCopy(column.details, language)}</span>
       </header>
 
-      <ul className="tier-matrix-feature-list">
-        {TIER_ROWS.map((row) => {
-          const featureValue = row[column.key];
-          const specificValue = getVisibleFeatureDetail(featureValue);
-
-          return (
-            <li key={row.label} className={'tier-matrix-feature ' + (featureValue === false ? 'is-excluded' : '')}>
-              <AccessCell value={featureValue} />
-              <span className="tier-matrix-feature-name">
-                {planCopy(row.label, language)}
-                {specificValue && (
-                  <span className="tier-matrix-feature-specific"> · {planCopy(specificValue, language)}</span>
-                )}
-              </span>
-            </li>
-          );
-        })}
+      <ul className="tier-matrix-highlights">
+        {story.highlights.map((item) => (
+          <li key={item}>
+            <span className="tier-matrix-highlight-check">
+              <CheckIcon />
+            </span>
+            {item}
+          </li>
+        ))}
       </ul>
 
       <footer className="tier-matrix-plan-footer">
@@ -131,6 +148,44 @@ function PlanCard({ column, userTier, trialEnded, payingTier, onCheckout }) {
         />
       </footer>
     </article>
+  );
+}
+
+function FullComparison() {
+  const language = useUiLanguage();
+  return (
+    <details className="tier-matrix-full">
+      <summary>השוואה מלאה בין המסלולים</summary>
+      <table className="tier-matrix-table">
+        <thead>
+          <tr>
+            <th scope="col">תכונה</th>
+            {UPGRADE_COLUMNS.map((column) => (
+              <th scope="col" key={column.key}>
+                {column.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {TIER_ROWS.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{planCopy(row.label, language)}</th>
+              {UPGRADE_COLUMNS.map((column) => {
+                const value = row[column.key];
+                const detail = getVisibleFeatureDetail(value);
+                return (
+                  <td key={column.key}>
+                    <AccessCell value={value} />
+                    {detail && <span className="tier-matrix-feature-specific">{planCopy(detail, language)}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   );
 }
 
@@ -150,6 +205,7 @@ export default function TierComparisonMatrix({ userTier = 'free', trialEnded = f
           />
         ))}
       </div>
+      <FullComparison />
     </div>
   );
 }

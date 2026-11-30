@@ -8,7 +8,7 @@ const COPY = {
   'Price charts': 'גרפי מחיר',
   'Watchlist tracking & quotes': 'רשימת מעקב ומחירים',
   'Historical volume context': 'נפח מסחר היסטורי',
-  'Push notifications': 'התראות פוש',
+  'Push notifications': 'התראות לטלפון',
   'Real-time alert stream': 'זרם התראות',
   'Daily scheduled scan': 'סריקה יומית מתוזמנת',
   'Custom watchlist alerts': 'התראות אישיות לרשימת המעקב',

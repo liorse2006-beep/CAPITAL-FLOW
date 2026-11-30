@@ -44,7 +44,7 @@ const HEBREW_COPY = {
   'Continue with Premium': 'המשך סריקה עם Premium',
   Get: 'בחירת ',
   'Loading…': 'טוענים…',
-  'Most popular': 'הכי פופולרי',
+  'Most popular': 'הכי משתלם',
   'Premium and Elite feature comparison': 'השוואת מסלולי Premium ו־Elite',
   'A new version of Capital Flow is available': 'גרסה חדשה של Capital Flow זמינה',
   Refresh: '\n        עדכון\n      ',

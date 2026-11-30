@@ -74,7 +74,7 @@ describe('Hebrew application chrome', () => {
   it('preserves the existing Hebrew landing pricing, privacy and accessibility', () => {
     const view = renderChrome('he');
     expect(screen.getByRole('button', { name: 'בחירת Premium' })).toBeInTheDocument();
-    expect(screen.getAllByText('סריקות שוק')).toHaveLength(2);
+    expect(screen.getAllByText('סריקות שוק')).toHaveLength(1);
     expect(screen.getByRole('dialog', { name: 'העדפות פרטיות' })).toHaveAttribute('dir', 'rtl');
     expect(screen.getByRole('button', { name: 'ללא אנליטיקה' })).toBeInTheDocument();
     expect(view.container.querySelector('.tier-matrix-scroll')).toHaveAttribute('lang', 'he');
