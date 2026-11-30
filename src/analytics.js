@@ -6,10 +6,11 @@
 // since the SDK's side-effecting init() can't be shaken out at build time.
 // The PostHog project token is a public, write-only client key (it ships to
 // every browser by design). Production builds fall back to it so analytics
-// works without a build-time variable; an explicit VITE_POSTHOG_KEY (even an
-// empty one) still wins, and development/test builds stay off by default.
+// works without a build-time variable (the Docker build passes an empty one
+// when Render does not forward it); a non-empty VITE_POSTHOG_KEY still wins,
+// and development/test builds stay off by default.
 const PUBLIC_PROJECT_KEY = 'phc_A2GxERadoowF39F4LCFM8iRBT4vgmo37f4pybYGQLb2W';
-const KEY = import.meta.env.VITE_POSTHOG_KEY ?? (import.meta.env.PROD ? PUBLIC_PROJECT_KEY : '');
+const KEY = import.meta.env.VITE_POSTHOG_KEY || (import.meta.env.PROD ? PUBLIC_PROJECT_KEY : '');
 const HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com';
 const enabled = !!KEY;
 
