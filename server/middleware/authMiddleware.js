@@ -224,7 +224,7 @@ async function resolveToken(token, request) {
     const user = await db
       .prepare(
         `SELECT u.id, u.email, u.is_verified, u.is_premium, u.is_blocked, u.free_scan_count,
-                u.is_pilot, u.pilot_terms_accepted_at, u.tier, u.created_at,
+                u.tier, u.created_at,
                 u.free_scan_used_capital_flow, u.free_scan_used_ma_scanner, u.free_scan_used_sector_moving,
                 u.premium_scan_count, u.premium_scan_window_start, u.avatar_url
          FROM users u JOIN user_sessions s ON s.user_id = u.id WHERE s.id = ? AND u.id = ?`
@@ -234,16 +234,14 @@ async function resolveToken(token, request) {
       dropCachedToken(token);
       return null;
     }
-    // Pilot accounts (and the configured admin's own account) get full
-    // (Elite) access for as long as that's true — this is the ONLY place
+    // The configured admin's own account gets full (Elite) access — this is the ONLY place
     // that needs to know that, since every tier check (requirePremium,
     // requireElite, requireScanQuota, the frontend's `isPremium`/`tier`,
     // etc.) reads whatever resolveToken returns. The underlying
-    // `tier`/`is_premium` columns are left untouched, so removing the pilot
-    // tag (or changing ADMIN_EMAIL) cleanly reverts them to their real
-    // subscription status.
+    // `tier`/`is_premium` columns are left untouched, so changing ADMIN_EMAIL
+    // cleanly reverts that account to its real subscription status.
     const isAdminOwner = !!ADMIN_EMAIL && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-    if (user.is_pilot || isAdminOwner) {
+    if (isAdminOwner) {
       user.tier = 'elite';
       user.is_premium = 1;
     } else {
@@ -387,7 +385,7 @@ async function requirePremiumSSE(req, res, next) {
     ? await db
         .prepare(
           `SELECT id, email, is_verified, is_premium, is_blocked, free_scan_count,
-                  is_pilot, pilot_terms_accepted_at, tier, created_at,
+                  tier, created_at,
                   free_scan_used_capital_flow, free_scan_used_ma_scanner, free_scan_used_sector_moving,
                   premium_scan_count, premium_scan_window_start
            FROM users WHERE id = ?`
@@ -414,7 +412,7 @@ async function requirePremiumSSE(req, res, next) {
     return rejectSse('NOT_AUTHENTICATED', 401);
   }
   const effectiveUser =
-    user.is_pilot || (!!ADMIN_EMAIL && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase())
+    !!ADMIN_EMAIL && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
       ? { ...user, tier: 'elite', is_premium: 1 }
       : { ...user, is_premium: user.tier !== 'free' ? 1 : 0 };
   const trialActive = effectiveUser.tier === 'free' && freeTrialActive(effectiveUser);

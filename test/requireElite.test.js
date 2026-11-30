@@ -89,22 +89,6 @@ test('requireElite allows an elite-tier user through', async () => {
   }
 });
 
-test('requireElite allows a pilot account through, even with tier=free in the DB', async () => {
-  const result = await db
-    .prepare('INSERT INTO users (email, is_verified, tier, is_premium, is_pilot) VALUES (?, 1, ?, 0, 1)')
-    .run('elite-gate-pilot@test.local', 'free');
-  const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
-  const token = (await issueToken(user)).accessToken;
-  const server = await startTestApp();
-  const port = server.address().port;
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/probe`, { headers: { Authorization: 'Bearer ' + token } });
-    assert.strictEqual(res.status, 200, 'the pilot override must resolve to elite even though the DB column says free');
-  } finally {
-    server.close();
-  }
-});
-
 test('requireEliteOrTrial allows a free-tier account still inside its 7-day trial', async () => {
   const user = await makeUser('trial-gate-fresh@test.local', 'free');
   const token = (await issueToken(user)).accessToken;

@@ -204,7 +204,6 @@ module.exports = {
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean),
-  PILOT_INVITE_CODE: env('PILOT_INVITE_CODE'),
 };
 
 // Google OAuth is enabled (routes/auth.js wires up the passport strategy)

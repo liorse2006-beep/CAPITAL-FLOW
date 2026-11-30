@@ -2,7 +2,7 @@
 //  - free:    unlimited scans for FREE_TRIAL_DAYS from account creation,
 //             then blocked entirely until upgrade — purely time-gated
 //  - premium: a shared pool of 5 scans per rolling 24h across all categories
-//  - elite:   unlimited (pilot accounts resolve to elite too)
+//  - elite:   unlimited
 require('./helpers/testEnv');
 const { test, before } = require('node:test');
 const assert = require('node:assert');
@@ -228,21 +228,4 @@ test('a reservation from an expired window cannot decrement the new window', asy
   const current = await reload(user.id);
   assert.strictEqual(current.premium_scan_count, 5);
   assert.strictEqual(current.premium_scan_window_start, newWindow);
-});
-
-test('a free pilot account resolves to elite and is never blocked', async () => {
-  const user = await makeUser('quota-pilot@test.local', { tier: 'free', isPilot: true });
-  await reserveScan(user, 'capitalFlow');
-  await reserveScan(await reload(user.id), 'maScanner');
-  await reserveScan(await reload(user.id), 'sectorMoving');
-  const token = (await issueToken(await reload(user.id))).accessToken;
-
-  const server = await startTestApp();
-  const port = server.address().port;
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/capital-flow`, { headers: { Authorization: 'Bearer ' + token } });
-    assert.strictEqual(res.status, 200, 'a pilot account must bypass every tier limit via the elite override');
-  } finally {
-    server.close();
-  }
 });

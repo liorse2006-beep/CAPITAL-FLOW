@@ -115,9 +115,7 @@ export default function AuthModal({ onClose, initialScreen = 'login' }) {
     setLoading(true);
     setError('');
     try {
-      const inviteCode = localStorage.getItem('vs_pilot_invite') || undefined;
-      await api('signup', { email, password, captchaToken, inviteCode });
-      if (inviteCode) localStorage.removeItem('vs_pilot_invite');
+      await api('signup', { email, password, captchaToken });
       setPendingEmail(email);
       setOtp('');
       setScreen('otp');

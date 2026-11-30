@@ -140,9 +140,7 @@ router.get('/account/export', requireAuth, async (req, res) => {
     const userId = req.user.id;
     const [user, watchlist, alerts, schedules, radars, notifications, feedback] = await Promise.all([
       db
-        .prepare(
-          'SELECT id, email, is_verified, is_premium, is_pilot, tier, created_at, last_login_at FROM users WHERE id = ?'
-        )
+        .prepare('SELECT id, email, is_verified, is_premium, tier, created_at, last_login_at FROM users WHERE id = ?')
         .get(userId),
       db.prepare('SELECT symbol, created_at FROM watchlist WHERE user_id = ? ORDER BY created_at ASC').all(userId),
       db
@@ -193,7 +191,6 @@ router.get('/account/export', requireAuth, async (req, res) => {
           email: user.email,
           verified: !!user.is_verified,
           tier: user.tier || 'free',
-          pilot: !!user.is_pilot,
           createdAt: user.created_at,
           lastLoginAt: user.last_login_at,
         },

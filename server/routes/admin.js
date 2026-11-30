@@ -41,8 +41,8 @@ router.get(
     if (!(await checkToken(req, res))) return;
     const users = await db
       .prepare(
-        `SELECT id, email, google_email, is_verified, is_premium, is_blocked, is_pilot, tier,
-              pilot_terms_accepted_at, free_scan_count, created_at, last_login_at, notification_time,
+        `SELECT id, email, google_email, is_verified, is_premium, is_blocked, tier,
+              free_scan_count, created_at, last_login_at, notification_time,
               free_scan_used_capital_flow, free_scan_used_ma_scanner, free_scan_used_sector_moving,
               premium_scan_count, premium_scan_window_start,
               (SELECT COUNT(*) FROM watchlist_alerts    WHERE user_id = users.id) AS alert_count,
@@ -164,22 +164,6 @@ router.delete(
     await db.transaction(statements);
     invalidateUserSessions(userId);
     logAction(actor, 'delete_user', userId, target.email);
-    res.json({ ok: true });
-  })
-);
-
-// ── Admin API: grant / revoke pilot status on an existing user ─────────────
-router.post(
-  '/admin/api/users/:id/pilot',
-  asyncRoute(async (req, res) => {
-    const actor = await checkToken(req, res);
-    if (!actor) return;
-    const userId = parsePositiveUserId(req.params.id);
-    if (!userId) return res.status(400).json({ error: 'Invalid user id' });
-    const { value } = req.body; // 1 or 0
-    await db.prepare('UPDATE users SET is_pilot = ? WHERE id = ?').run(value ? 1 : 0, userId);
-    invalidateUserSessions(userId);
-    logAction(actor, value ? 'grant_pilot' : 'revoke_pilot', userId);
     res.json({ ok: true });
   })
 );
@@ -503,7 +487,6 @@ const renderAdminPage = asyncRoute(async (req, res) => {
   .badge-ok     { background: rgba(34,197,94,0.12); color: #22C55E; border: 1px solid rgba(34,197,94,0.2); }
   .badge-no     { background: rgba(239,68,68,0.10); color: #EF4444; border: 1px solid rgba(239,68,68,0.2); }
   .badge-blocked{ background: rgba(239,68,68,0.15); color: #EF4444; border: 1px solid rgba(239,68,68,0.3); }
-  .badge-pilot  { background: rgba(168,85,247,0.15); color: #A855F7; border: 1px solid rgba(168,85,247,0.3); }
   .email { font-family: monospace; font-size: 12px; }
   .date  { font-family: monospace; font-size: 11px; color: #71717A; }
   .center { text-align: center; }
@@ -520,8 +503,6 @@ const renderAdminPage = asyncRoute(async (req, res) => {
   .btn-block  { background: rgba(239,68,68,0.10); color: #EF4444; border-color: rgba(239,68,68,0.25); }
   .btn-unblock{ background: rgba(34,197,94,0.10); color: #22C55E; border-color: rgba(34,197,94,0.25); }
   .btn-del    { background: rgba(239,68,68,0.08); color: #7F1D1D; border-color: rgba(239,68,68,0.15); }
-  .btn-pilot-on  { background: rgba(168,85,247,0.12); color: #A855F7; border-color: rgba(168,85,247,0.3); }
-  .btn-pilot-off { background: rgba(113,113,122,0.10); color: #A0A0A8; border-color: rgba(113,113,122,0.2); }
   .btn-logout    { background: rgba(59,130,246,0.10); color: #3B82F6; border-color: rgba(59,130,246,0.25); }
   .btn-push-test { background: rgba(0,255,136,0.10); color: #00FF88; border-color: rgba(0,255,136,0.25); }
   .badge-push    { background: rgba(34,197,94,0.12); color: #22C55E; border: 1px solid rgba(34,197,94,0.2); }
@@ -593,7 +574,6 @@ const renderAdminPage = asyncRoute(async (req, res) => {
     <div class="stat"><div class="stat-val" id="s-premium">—</div><div class="stat-lbl">Premium</div></div>
     <div class="stat"><div class="stat-val" id="s-elite">—</div><div class="stat-lbl">Elite</div></div>
     <div class="stat"><div class="stat-val" id="s-blocked">—</div><div class="stat-lbl">Blocked</div></div>
-    <div class="stat"><div class="stat-val" id="s-pilot">—</div><div class="stat-lbl">Pilot</div></div>
     <div class="stat"><div class="stat-val" id="s-today">—</div><div class="stat-lbl">Joined Today</div></div>
     <div class="stat"><div class="stat-val" id="s-week">—</div><div class="stat-lbl">This Week</div></div>
     <div class="stat"><div class="stat-val" id="s-active">—</div><div class="stat-lbl">Active (7d)</div></div>
@@ -757,10 +737,6 @@ const ACTION_LABEL = {
   block_user: '⊘ Block',
   unblock_user: '✓ Unblock',
   delete_user: '✕ Delete user',
-  grant_pilot: '🔬 Grant pilot',
-  revoke_pilot: 'Revoke pilot',
-  pilot_allowlist_add: '+ Pilot allowlist',
-  pilot_allowlist_remove: '− Pilot allowlist',
   coupon_create: '+ Coupon',
   coupon_enable: 'Enable coupon',
   coupon_disable: 'Disable coupon',
@@ -846,14 +822,6 @@ async function loadVisits() {
   } catch (e) {}
 }
 
-async function setPilot(id, value) {
-  const r = await fetch(\`/admin/api/users/\${id}/pilot\`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', ...AUTH_HEADERS },
-    body: JSON.stringify({ value })
-  });
-  if (r.ok) { toast(value ? '🔬 Pilot tag added' : 'Pilot tag removed'); load(); }
-  else toast('Error', true);
-}
 
 // users.created_at is SQLite's datetime('now') default: "YYYY-MM-DD HH:MM:SS"
 // UTC with no timezone marker. new Date() would otherwise parse that as the
@@ -871,7 +839,6 @@ function renderStats(users) {
   document.getElementById('s-premium').textContent  = users.filter(u => u.tier === 'premium').length;
   document.getElementById('s-elite').textContent    = users.filter(u => u.tier === 'elite').length;
   document.getElementById('s-blocked').textContent  = users.filter(u => u.is_blocked).length;
-  document.getElementById('s-pilot').textContent    = users.filter(u => u.is_pilot).length;
   document.getElementById('s-today').textContent    = users.filter(u => parseUsersDate(u.created_at).toDateString() === today).length;
   document.getElementById('s-week').textContent     = users.filter(u => parseUsersDate(u.created_at) >= weekAgo).length;
   document.getElementById('s-active').textContent   = users.filter(u => u.last_login_at && new Date(u.last_login_at * 1000) >= weekAgo).length;
@@ -895,9 +862,6 @@ function renderTable(users) {
                   : tier === 'premium' ? '<span class="badge badge-pro">PREMIUM</span>'
                   : '<span class="badge badge-free">FREE</span>';
     const status  = u.is_blocked ? '<span class="badge badge-blocked">Blocked</span>' : '';
-    const pilotBadge = u.is_pilot
-      ? \`<span class="badge badge-pilot" title="\${u.pilot_terms_accepted_at ? 'Terms accepted' : 'Terms not yet accepted'}">PILOT\${u.pilot_terms_accepted_at ? '' : ' ⏳'}</span>\`
-      : '';
     const date    = parseUsersDate(u.created_at).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
     const lastLogin = u.last_login_at
       ? new Date(u.last_login_at * 1000).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' })
@@ -909,9 +873,6 @@ function renderTable(users) {
       return \`<button class="btn btn-tier-\${t}\${active}" data-act="set-tier" data-id="\${u.id}" data-tier="\${t}">\${label}</button>\`;
     }).join('');
 
-    const pilotBtn = u.is_pilot
-      ? \`<button class="btn btn-pilot-off" data-act="set-pilot" data-id="\${u.id}" data-val="0">Remove pilot</button>\`
-      : \`<button class="btn btn-pilot-on"  data-act="set-pilot" data-id="\${u.id}" data-val="1">🔬 Mark pilot</button>\`;
 
     const blockBtn = u.is_blocked
       ? \`<button class="btn btn-unblock" data-act="set-block" data-id="\${u.id}" data-val="0">✓ Unblock</button>\`
@@ -952,12 +913,12 @@ function renderTable(users) {
       <td class="email">\${email}</td>
       <td style="font-size:12px;color:#A0A0A8">\${method}</td>
       <td>\${verified} \${status}</td>
-      <td>\${plan} \${pilotBadge}</td>
+      <td>\${plan}</td>
       <td class="center" style="font-family:monospace;font-size:12px">\${usage}</td>
       <td>\${notifCell}</td>
       <td class="date">\${date}</td>
       <td class="date">\${lastLogin}</td>
-      <td><div class="actions">\${tierBtns}\${pilotBtn}\${logoutBtn}\${pushTestBtn}\${blockBtn}\${delBtn}</div></td>
+      <td><div class="actions">\${tierBtns}\${logoutBtn}\${pushTestBtn}\${blockBtn}\${delBtn}</div></td>
     </tr>\`;
   }).join('');
 
@@ -1049,7 +1010,6 @@ document.addEventListener('click', function (e) {
   const d = btn.dataset;
   switch (d.act) {
     case 'set-tier':      return setTier(d.id, d.tier);
-    case 'set-pilot':     return setPilot(d.id, Number(d.val));
     case 'set-block':     return setBlock(d.id, Number(d.val));
     case 'force-logout':  return forceLogout(d.id);
     case 'push-test':     return sendTestPush(d.id);

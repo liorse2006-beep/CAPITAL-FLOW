@@ -947,6 +947,11 @@ async function initDb() {
     }
   }
 
+  // The pilot program is retired. Accounts that were pilots keep Elite as a
+  // real stored tier (idempotent), so removing the pilot logic below never
+  // takes access away from anyone who already had it.
+  await executeSql("UPDATE users SET tier = 'elite', is_premium = 1 WHERE is_pilot = 1 AND tier <> 'elite'");
+
   // notification_time is added via ALTER TABLE above, after the table's own
   // CREATE INDEX block already ran — indexed separately here. Every tick of
   // the scheduled digest (server/services/scheduledDigest.js) does

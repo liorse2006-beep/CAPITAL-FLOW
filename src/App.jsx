@@ -18,7 +18,6 @@ import { track } from './analytics';
 import PushPermissionPrompt from './components/shared/PushPermissionPrompt';
 import InstallPrompt from './components/shared/InstallPrompt';
 import { markFirstScanDone } from './utils/promptQueue';
-import PilotGate from './components/shared/PilotGate';
 import Topbar from './components/shared/Topbar';
 import ScheduleScan from './components/shared/ScheduleScan';
 import ScannerPage from './components/Scanner/ScannerPage';
@@ -56,7 +55,6 @@ function App() {
     authError,
     clearAuthError,
     pendingGoogleToken,
-    acceptPilotTerms,
     refreshUser,
   } = useAuth();
   const storageScope = user ? String(user.id) : 'guest';
@@ -1121,8 +1119,6 @@ function App() {
   return (
     <>
       <Toast message={toastMsg} show={toastShow} onClose={() => setToastShow(false)} />
-
-      <PilotGate user={user} onAccept={acceptPilotTerms} onSignOut={logout} />
 
       {showAuthModal && (
         <Suspense fallback={null}>

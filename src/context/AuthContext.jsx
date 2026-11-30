@@ -220,11 +220,6 @@ export function AuthProvider({ children }) {
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const pendingFromUrl = hashParams.get('google_pending');
     const errorFromUrl = params.get('auth_error');
-    const inviteFromUrl = params.get('invite');
-
-    if (inviteFromUrl) {
-      localStorage.setItem('vs_pilot_invite', inviteFromUrl);
-    }
 
     if (params.has('token')) {
       // A link must not choose an account for the visitor. Current OAuth
@@ -384,18 +379,13 @@ export function AuthProvider({ children }) {
     const token = pendingGoogleToken;
     const epoch = invalidatePendingAuth();
     setAccessToken(token);
-    const invite = localStorage.getItem('vs_pilot_invite');
-    const afterLogin = invite
-      ? fetch('/api/auth/apply-invite', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          credentials: 'include',
-          body: JSON.stringify({ inviteCode: invite }),
-        })
-          .then(() => localStorage.removeItem('vs_pilot_invite'))
-          .catch(() => {})
-      : Promise.resolve();
-    return afterLogin
+    // A leftover invite from the retired pilot program is simply discarded.
+    try {
+      localStorage.removeItem('vs_pilot_invite');
+    } catch {
+      // Storage can be unavailable; nothing to clean up then.
+    }
+    return Promise.resolve()
       .then(() => {
         if (isCurrentEpoch(epoch)) return fetchMe(token, false, epoch);
       })
@@ -409,26 +399,6 @@ export function AuthProvider({ children }) {
     setAccessToken(null);
     setPendingGoogleToken(null);
     setIsLoading(false);
-  }
-
-  async function acceptPilotTerms() {
-    const token = getToken();
-    if (!token) return;
-    const epoch = sessionEpochRef.current;
-    const request = startRequest();
-    try {
-      const res = await fetch('/api/auth/accept-pilot-terms', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        credentials: 'include',
-        signal: request.signal,
-      });
-      if (res.ok && isCurrentEpoch(epoch) && accessTokenRef.current === token && !request.signal.aborted) {
-        await fetchMe(token, false, epoch);
-      }
-    } finally {
-      request.finish();
-    }
   }
 
   // Re-pulls /api/auth/me on demand — used after checkout completes, since
@@ -454,7 +424,6 @@ export function AuthProvider({ children }) {
         logout,
         getToken,
         refreshSession: silentRefresh,
-        acceptPilotTerms,
         refreshUser,
       }}
     >

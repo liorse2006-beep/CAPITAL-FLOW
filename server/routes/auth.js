@@ -51,14 +51,12 @@ const {
 const { passwordPolicyError } = require('../services/passwordPolicy');
 const crypto = require('crypto');
 const { fetchWithTimeout } = require('../utils/fetchWithTimeout');
-const pilotAllowlist = require('../services/pilotAllowlist');
 const {
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
   GOOGLE_CALLBACK_URL,
   HCAPTCHA_SECRET,
   TURNSTILE_SECRET,
-  PILOT_INVITE_CODE,
   FRONTEND_URL,
   ADMIN_EMAIL,
   WHOP_ELITE_UPGRADE_PLAN_ID,
@@ -161,14 +159,12 @@ function serializePublicUser(user) {
     last_login_at: effective.last_login_at || null,
     is_verified: !!effective.is_verified,
     is_premium: !!effective.is_premium,
-    is_pilot: !!effective.is_pilot,
     is_admin: isConfiguredAdmin(effective.email),
     tier: effective.tier || 'free',
     is_elite: effective.tier === 'elite',
     elite_access: eliteAccess(effective),
     // Capability only: never expose the provider plan identifier or secret.
     elite_upgrade_available: !!WHOP_ELITE_UPGRADE_PLAN_ID,
-    pilot_terms_accepted_at: effective.pilot_terms_accepted_at || null,
     notification_time: effective.notification_time || null,
     free_scan_count: effective.free_scan_count || 0,
     free_scan_used_capital_flow: effective.free_scan_used_capital_flow || 0,
@@ -285,13 +281,11 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
                 .run(profile.id, email, avatarUrl, user.id);
               user = await db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
             } else {
-              const isPilot = (await pilotAllowlist.isAllowed(email)) ? 1 : 0;
-              const tierForGoogle = isPilot ? 'elite' : 'free';
               const result = await db
                 .prepare(
-                  'INSERT INTO users (email, google_id, google_email, avatar_url, is_verified, is_pilot, tier) VALUES (?, ?, ?, ?, 1, ?, ?)'
+                  "INSERT INTO users (email, google_id, google_email, avatar_url, is_verified, tier) VALUES (?, ?, ?, ?, 1, 'free')"
                 )
-                .run(email, profile.id, email, avatarUrl, isPilot, tierForGoogle);
+                .run(email, profile.id, email, avatarUrl);
               user = await db.prepare('SELECT * FROM users WHERE id = ?').get(result.lastInsertRowid);
               sendWelcomeEmail(email).catch((err) => reportError(err, '[welcome-email]'));
               sendNewSignupAdminAlert(email, 'Google').catch((err) => reportError(err, '[admin-alert]'));
@@ -395,7 +389,7 @@ router.get(['/signup-challenge', '/login-challenge'], signupChallengeLimiter, as
 
 router.post('/signup', authLimiter, async (req, res) => {
   try {
-    const { password, captchaToken, inviteCode } = req.body;
+    const { password, captchaToken } = req.body;
     const email = normalizeEmail(req.body.email);
     if (!email || typeof password !== 'string' || !password)
       return res.status(400).json({ error: 'Email and password are required' });
@@ -415,24 +409,13 @@ router.post('/signup', authLimiter, async (req, res) => {
     if (existing && existing.is_verified)
       return res.status(409).json({ error: 'An account with this email already exists' });
 
-    const isPilotByInvite = PILOT_INVITE_CODE && inviteCode === PILOT_INVITE_CODE ? 1 : 0;
-    if (existing) {
-      // An unverified account already has a credential established by the
-      // first signup. Email knowledge is not proof of control, so an
-      // unauthenticated retry must never replace that password before the
-      // verification challenge succeeds. The retry may still re-issue the
-      // challenge, and the private pilot invite may still update entitlements.
-      if (isPilotByInvite) {
-        await db.prepare("UPDATE users SET is_pilot = 1, tier = 'elite' WHERE email = ?").run(email);
-      }
-    } else {
+    // An unverified account already has a credential established by the
+    // first signup. Email knowledge is not proof of control, so an
+    // unauthenticated retry must never replace that password before the
+    // verification challenge succeeds; it only re-issues the challenge.
+    if (!existing) {
       const hash = await hashPassword(password);
-      const isPilotByAllowlist = (await pilotAllowlist.isAllowed(email)) ? 1 : 0;
-      const isPilot = isPilotByInvite || isPilotByAllowlist;
-      const tier = isPilot ? 'elite' : 'free';
-      await db
-        .prepare('INSERT INTO users (email, password_hash, is_pilot, tier) VALUES (?, ?, ?, ?)')
-        .run(email, hash, isPilot, tier);
+      await db.prepare("INSERT INTO users (email, password_hash, tier) VALUES (?, ?, 'free')").run(email, hash);
     }
 
     const code = generateOTP();
@@ -742,45 +725,6 @@ router.delete('/account', requireAuth, async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     reportError(err, '[delete account]');
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-/* ── Apply pilot invite (for users who signed in via Google with an invite link) ──
-   authLimiter (10 attempts / 15 min / IP) makes this endpoint as brute-force
-   resistant as login/signup — without it, a signed-in attacker could guess
-   PILOT_INVITE_CODE at the generic apiLimiter's 120 req/min and grant
-   themselves permanent free Elite access. The comparison is also
-   timing-safe, matching verifyOTP's pattern, so response latency can't leak
-   how many characters of a guess were correct. */
-router.post('/apply-invite', authLimiter, requireAuth, async (req, res) => {
-  try {
-    const { inviteCode } = req.body;
-    const supplied = Buffer.from(String(inviteCode || ''));
-    const expected = Buffer.from(String(PILOT_INVITE_CODE || ''));
-    if (supplied.length > 128 || expected.length > 128) return res.status(400).json({ error: 'Invalid invite code' });
-    const matches =
-      !!PILOT_INVITE_CODE && supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-    if (!matches) return res.status(400).json({ error: 'Invalid invite code' });
-    await db.prepare("UPDATE users SET is_pilot = 1, tier = 'elite' WHERE id = ?").run(req.user.id);
-    invalidateUserEntitlement(req.user.id);
-    res.json({ ok: true });
-  } catch (err) {
-    reportError(err, '[apply-invite]');
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-/* ── Accept pilot confidentiality terms (pilot accounts only) ── */
-router.post('/accept-pilot-terms', requireAuth, async (req, res) => {
-  try {
-    if (!req.user.is_pilot) return res.status(400).json({ error: 'Not a pilot account' });
-    await db
-      .prepare('UPDATE users SET pilot_terms_accepted_at = ? WHERE id = ?')
-      .run(Math.floor(Date.now() / 1000), req.user.id);
-    res.json({ ok: true });
-  } catch (err) {
-    reportError(err, '[accept-pilot-terms]');
     res.status(500).json({ error: 'Server error' });
   }
 });
