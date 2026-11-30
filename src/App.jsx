@@ -219,7 +219,6 @@ function App() {
 
   /* ── SSE — real-time background scan updates ── */
   const [liveAlert, setLiveAlert] = useState(null);
-  const [radarEvent, setRadarEvent] = useState(null);
 
   /* ── Notification state ── */
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
@@ -445,12 +444,6 @@ function App() {
         setLiveAlert(d);
         setTimeout(() => setLiveAlert(null), 6000);
         clearAlertLevelLocal(d.symbol);
-      },
-      'radar-event': (d) => {
-        addAlertToHistory(d.symbol, d.title, d.body);
-        setRadarEvent(d);
-        setLiveAlert(d);
-        setTimeout(() => setLiveAlert(null), 6000);
       },
     },
     eliteAccess
@@ -1396,7 +1389,6 @@ function App() {
                   onUpgrade={() => openUpgradeModal()}
                   onSignIn={() => setShowAuthModal(true)}
                   onCreateAccount={() => openAuthModal('signup')}
-                  radarEvent={radarEvent}
                   pushSupported={pushSupported}
                   pushEnabled={pushEnabled}
                   pushBusy={pushBusy}
