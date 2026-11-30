@@ -820,11 +820,6 @@ export default function ScannerPage({
 
             {sorted.length === 0 ? (
               <div className="no-match">
-                {scanDataStatus !== 'unavailable' && (
-                  <div className="no-match-highlights">
-                    <VolumeHighlights />
-                  </div>
-                )}
                 {scanDataStatus === 'unavailable'
                   ? 'נתוני שוק מאומתים אינם זמינים כרגע. אפשר לנסות שוב בעוד כמה דקות.'
                   : scanDataStatus === 'partial'
