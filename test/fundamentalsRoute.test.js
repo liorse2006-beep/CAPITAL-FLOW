@@ -20,6 +20,44 @@ const finnhub = require('../server/services/finnhub');
 const yahoo = require('../server/services/yahoo');
 const fundamentalsRouter = require('../server/routes/fundamentals');
 
+// Minimal Finnhub answers for the report: three 10-Ks with a few lines, and
+// an empty answer for every other endpoint. `fail` makes a call throw.
+function filing(year, revenue) {
+  return {
+    form: '10-K',
+    year,
+    quarter: 0,
+    startDate: year - 1 + '-01-01 00:00:00',
+    endDate: year - 1 + '-12-31 00:00:00',
+    filedDate: year + '-02-15 00:00:00',
+    accessNumber: 'acc-' + year,
+    report: {
+      ic: [
+        { concept: 'us-gaap_Revenues', value: revenue },
+        { concept: 'us-gaap_OperatingIncomeLoss', value: revenue * 0.3 },
+        { concept: 'us-gaap_NetIncomeLoss', value: revenue * 0.2 },
+      ],
+      cf: [{ concept: 'us-gaap_NetCashProvidedByUsedInOperatingActivities', value: revenue * 0.25 }],
+      bs: [],
+    },
+  };
+}
+function mockFinnhub(t, { fail } = {}) {
+  const calls = [];
+  t.mock.method(finnhub, 'fetchFinnhubJson', async (path) => {
+    calls.push(path);
+    if (fail && fail(path, calls)) throw new Error('down');
+    if (path.includes('financials-reported') && path.includes('annual'))
+      return { data: [filing(2025, 300), filing(2024, 250), filing(2023, 200)] };
+    if (path.includes('financials-reported')) return { data: [] };
+    if (path.includes('stock/metric')) return { metric: { peTTM: 30 }, series: { annual: {} } };
+    if (path.includes('stock/peers')) return [];
+    if (path.includes('insider')) return { data: [] };
+    return {};
+  });
+  return calls;
+}
+
 function startTestApp() {
   const app = express();
   app.use(express.json());
@@ -74,8 +112,7 @@ test('GET /api/fundamentals rejects a past-trial free-tier user — Premium/Elit
 });
 
 // Uses its own symbol (not AAPL, which other tests in this file already
-// exercise) — fundamentalsScanner.js's metricCache/keyStatsCache are
-// module-level singletons that persist across every test in this process,
+// exercise) — the report and result caches are module-level singletons that persist across every test in this process,
 // so reusing a symbol another test already cached would silently return
 // that stale cached data instead of ever calling this test's own mocks.
 test('GET /api/fundamentals allows a free-tier user still inside their 7-day trial', async (t) => {
@@ -93,12 +130,8 @@ test('GET /api/fundamentals allows a free-tier user still inside their 7-day tri
     });
     return m;
   });
-  t.mock.method(finnhub, 'fetchFinnhubMetric', async () => ({
-    peRatio: 35.4,
-    debtToEquity: 0.9,
-    revenueGrowth5Y: 12.1,
-  }));
-  t.mock.method(yahoo, 'quoteSummary', async () => ({ defaultKeyStatistics: {}, calendarEvents: {} }));
+  mockFinnhub(t);
+  t.mock.method(yahoo, 'quoteSummary', async () => ({ assetProfile: {} }));
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=MSFT`, { headers });
     assert.strictEqual(res.status, 200, 'a brand-new free account is inside its 7-day trial and must be let through');
@@ -140,24 +173,25 @@ test('GET /api/fundamentals returns a real result for a Premium user looking up 
     });
     return m;
   });
-  t.mock.method(finnhub, 'fetchFinnhubMetric', async () => ({
-    peRatio: 31.2,
-    debtToEquity: 1.45,
-    revenueGrowth5Y: 8.9,
-  }));
+  mockFinnhub(t);
   t.mock.method(yahoo, 'quoteSummary', async () => ({
-    defaultKeyStatistics: { forwardPE: 24.8, pegRatio: 1.6 },
-    calendarEvents: { earnings: { earningsDate: ['2099-02-25T00:00:00.000Z'] } },
+    assetProfile: {
+      longBusinessSummary: 'Apple Inc. designs smartphones. It also sells services.',
+      sector: 'Technology',
+    },
   }));
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=aapl`, { headers });
     assert.strictEqual(res.status, 200);
     const body = await res.json();
     assert.strictEqual(body.result.symbol, 'AAPL', 'lowercase input is normalized to uppercase');
-    assert.strictEqual(body.result.peRatio, 31.2);
-    assert.strictEqual(body.result.forwardPE, 24.8);
-    assert.strictEqual(body.result.pegRatio, 1.6);
-    assert.strictEqual(body.result.nextEarningsDate, '2099-02-25');
+    const revenue = body.result.report.rows.find((row) => row.key === 'revenue');
+    assert.deepStrictEqual(revenue.years, [200, 250, 300], 'three fiscal years, oldest first');
+    assert.strictEqual(body.result.report.periods.years[2].source.accession, 'acc-2025');
+    assert.strictEqual(body.result.report.business.description, 'Apple Inc. designs smartphones.');
+    assert.strictEqual(body.result.report.valuation.pe, 30);
+    assert.strictEqual(body.result.unverified.report, false);
+    assert.strictEqual('floatShares' in body.result, false, 'removed swing-trading fields are gone');
   } finally {
     server.close();
   }
@@ -216,20 +250,23 @@ test('GET /api/fundamentals does not cache a partial answer, so a retry reaches 
     });
     return m;
   });
-  let metricCalls = 0;
-  t.mock.method(finnhub, 'fetchFinnhubMetric', async () => {
-    metricCalls++;
-    return metricCalls === 1 ? null : { peRatio: 20, debtToEquity: 0.5, revenueGrowth5Y: 10 };
+  // The first lookup's metric call fails on every attempt (one call plus two
+  // automatic retries); the second lookup's first attempt succeeds.
+  const metricCalls = (all) => all.filter((p) => p.includes('stock/metric')).length;
+  const calls = mockFinnhub(t, {
+    fail: (path, all) => path.includes('stock/metric') && metricCalls(all) <= 3,
   });
-  t.mock.method(yahoo, 'quoteSummary', async () => ({ defaultKeyStatistics: {}, calendarEvents: {} }));
+  t.mock.method(yahoo, 'quoteSummary', async () => ({ assetProfile: {} }));
   try {
     const first = await (await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=RTRY`, { headers })).json();
-    assert.strictEqual(first.result.peRatio, null);
-    assert.strictEqual(first.result.unverified.peRatio, true);
+    assert.strictEqual(first.result.unverified.report, true);
+    assert.strictEqual(first.result.report.valuation.pe, null);
+    assert.strictEqual(metricCalls(calls), 3, 'one call and two automatic retries');
 
     const second = await (await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=RTRY`, { headers })).json();
-    assert.strictEqual(metricCalls, 2, 'the retry asked the provider again');
-    assert.strictEqual(second.result.peRatio, 20);
+    assert.strictEqual(metricCalls(calls), 4, 'the retry asked the provider again');
+    assert.strictEqual(second.result.unverified.report, false);
+    assert.strictEqual(second.result.report.valuation.pe, 30);
   } finally {
     server.close();
   }

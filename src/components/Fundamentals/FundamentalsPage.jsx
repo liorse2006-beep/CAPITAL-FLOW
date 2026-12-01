@@ -1,201 +1,15 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import useSeo from '../../hooks/useSeo';
-import TermHint from '../shared/TermHint';
+import FundamentalsReport from './FundamentalsReport';
 import { QuickPicks } from '../shared/MarketHighlights';
 import { friendlyError, formatPrice } from '../../utils/format';
 
 const SYMBOL_RE = /^[A-Za-z0-9.-]{1,10}$/;
 
-// Swing-trading fundamentals only — no institutional ownership, no
-// multi-year balance-sheet detail. Just the handful of numbers that matter
-// for a position measured in days-to-weeks: liquidity/squeeze setup (Float,
-// Short %), valuation context (current P/E with an optional forward P/E and
-// PEG), balance-sheet risk (Debt/Equity), a growth signal (5Y revenue
-// growth), and the next volatility catalyst (earnings date). The customer
-// picks which to see; the header (name/price/change/cap) is always-on baseline
-// context.
-//
-// Each metric can carry a `hint(value)` — a short, plain-language read that
-// turns a bare number into a swing-relevant signal (a high short interest,
-// a negative growth trend, an earnings date days away). It's the difference
-// between a spreadsheet and a tool.
-// Each metric carries a small line-icon (react-free inline SVG path data) so
-// the picker reads as a purpose-built control panel rather than a row of
-// text tags — the icon gives every toggle a fixed visual anchor.
-const ICONS = {
-  float: 'M3 6h18M3 12h18M3 18h18',
-  short: 'M3 7l6 6 4-4 8 8M21 17v-4h-4',
-  pe: 'M12 3v18M5 8h14M7 8l-3 6a3 3 0 0 0 6 0zM17 8l-3 6a3 3 0 0 0 6 0z',
-  peg: 'M4 6h16M4 12h11M4 18h7M18 15l2 2 3-4',
-  debt: 'M12 3v18M4 7h16M6 21h12M8 7l-2 7a2.5 2.5 0 0 0 5 0zM16 7l-2 7a2.5 2.5 0 0 0 5 0z',
-  growth: 'M3 17l6-6 4 4 8-8M15 7h6v6',
-  earnings: 'M3 4h18v18H3zM3 10h18M8 2v4M16 2v4',
-};
-
-const SELECTABLE_METRICS = [
-  {
-    key: 'floatShares',
-    label: 'מניות סחירות',
-    sub: 'כמות מניות זמינה למסחר',
-    icon: ICONS.float,
-    fmt: fmtShares,
-    hint: hintFloat,
-  },
-  {
-    key: 'shortPercent',
-    label: 'שורט',
-    sub: 'אחוז מהמניות הסחירות',
-    icon: ICONS.short,
-    fmt: (v) => fmtPct(v * 100),
-    hint: hintShort,
-  },
-  { key: 'peRatio', label: 'מכפיל רווח', sub: 'מחיר ביחס לרווח', icon: ICONS.pe, fmt: fmtRatio, hint: hintPE },
-  { key: 'pegRatio', label: 'מכפיל צמיחה', sub: 'מכפיל רווח ביחס לצמיחה', icon: ICONS.peg, fmt: fmtRatio },
-  {
-    key: 'debtToEquity',
-    label: 'חוב להון',
-    sub: 'מבנה המימון',
-    icon: ICONS.debt,
-    fmt: fmtRatio,
-    hint: hintDebt,
-  },
-  {
-    key: 'revenueGrowth5Y',
-    label: 'צמיחת הכנסות',
-    sub: 'ממוצע חמש שנים',
-    icon: ICONS.growth,
-    fmt: fmtGrowth,
-    hint: hintGrowth,
-    tone: toneGrowth,
-  },
-  {
-    key: 'nextEarningsDate',
-    label: 'פרסום הדוחות הבא',
-    sub: 'מועד דוחות צפוי',
-    icon: ICONS.earnings,
-    fmt: fmtEarnings,
-    hint: hintEarnings,
-  },
-];
-const ALL_METRIC_KEYS = SELECTABLE_METRICS.map((m) => m.key);
-
-function MetricIcon({ path }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="15"
-      height="15"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={path} />
-    </svg>
-  );
-}
-
-function fmtCap(v) {
-  if (v == null || !Number.isFinite(Number(v))) return '—';
-  v = Number(v);
-  if (v >= 1e12) return '$' + (v / 1e12).toFixed(2) + 'T';
-  if (v >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
-  if (v >= 1e6) return '$' + (v / 1e6).toFixed(0) + 'M';
-  return '$' + v.toFixed(0);
-}
-function fmtShares(v) {
-  if (v == null || !Number.isFinite(Number(v))) return '—';
-  v = Number(v);
-  if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
-  if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
-  if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K';
-  return String(v);
-}
-function fmtPct(v) {
-  return v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(1) + '%';
-}
-function fmtRatio(v) {
-  return v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(2);
-}
-// null (not reported) and 0% growth must stay visually distinguishable —
-// never collapse "unknown" into "zero".
-function fmtGrowth(v) {
-  if (v == null) return '—';
-  return (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
-}
-function fmtEarnings(v) {
-  if (!v) return '—';
-  return new Date(v + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-// ── Qualitative hints — plain-language, swing-relevant reads ────────────────
-function hintFloat(v) {
-  if (!v) return null;
-  if (v < 20e6) return { text: 'כמות מצומצמת של מניות סחירות', tone: 'warn' };
-  if (v > 500e6) return { text: 'כמות גדולה של מניות סחירות', tone: 'muted' };
-  return null;
-}
-function hintShort(v) {
-  if (!v) return null;
-  const pct = v * 100;
-  if (pct >= 20) return { text: 'שורט גבוה — סיכון לתנודתיות', tone: 'warn' };
-  if (pct >= 10) return { text: 'שורט גבוה יחסית', tone: 'warn' };
-  return null;
-}
-function hintPE(v) {
-  if (!v) return null;
-  if (v > 50) return { text: 'מכפיל רווח גבוה', tone: 'warn' };
-  if (v < 10) return { text: 'מכפיל רווח נמוך', tone: 'muted' };
-  return null;
-}
-function hintDebt(v) {
-  if (!v) return null;
-  if (v > 2) return { text: 'מינוף גבוה', tone: 'warn' };
-  return null;
-}
-function hintGrowth(v) {
-  if (v == null) return null;
-  if (v < 0) return { text: 'ירידה בהכנסות', tone: 'bad' };
-  if (v >= 20) return { text: 'צמיחה גבוהה', tone: 'good' };
-  return null;
-}
-function toneGrowth(v) {
-  if (v == null) return null;
-  return v >= 0 ? 'good' : 'bad';
-}
-function hintEarnings(v) {
-  if (!v) return null;
-  const days = Math.round((new Date(v + 'T00:00:00') - new Date()) / 86400000);
-  if (days < 0) return null;
-  if (days <= 7) return { text: 'הדוחות בעוד ' + days + ' ימים — תיתכן תנודתיות', tone: 'warn' };
-  if (days <= 21) return { text: 'הדוחות בעוד ' + days + ' ימים', tone: 'muted' };
-  return null;
-}
-
-function ForwardMultiple({ result }) {
-  const unverified = result.unverified && result.unverified.forwardPE;
-
-  if (unverified) {
-    return (
-      <div className="fund-tile-secondary is-unverified">
-        <span>מכפיל רווח עתידי</span>
-        <span>הנתון לא אומת. אפשר לנסות שוב בהמשך</span>
-      </div>
-    );
-  }
-
-  if (result.forwardPE == null) return null;
-
-  return (
-    <div className="fund-tile-secondary">
-      <span>מכפיל רווח עתידי</span>
-      <span>{fmtRatio(result.forwardPE)}</span>
-    </div>
-  );
-}
+// A research report per ticker, built on the "Ultimate Analysis" protocol:
+// business, numbers card from SEC filings, growth and cash quality, capital
+// allocation, red flags and valuation in context (FundamentalsReport).
 
 // Quick-access chips for the last few tickers looked up — a device-local
 // convenience, not app data, so plain localStorage is enough. Scoped per
@@ -239,7 +53,7 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
   useSeo({
     title: 'ניתוח פנדמנטלי למניות | Capital Flow',
     description:
-      'מכפיל רווח, מכפיל עתידי, PEG, חוב להון, צמיחה, Float, Short Interest ומועד דוחות לכל מניה. הזמינות משתנה בין מניות.',
+      'ניתוח פנדמנטלי לכל מניה מתוך הדוחות ל־SEC: הכנסות, רווחיות, תזרים, חוב, דילול, נורות אדומות ומכפילים מול מתחרות.',
     path: '/fundamentals',
   });
 
@@ -252,28 +66,12 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
   const hasAccess = !!(user && (user.is_premium || user.elite_access));
 
   const [symbolInput, setSymbolInput] = useState('');
-  // Every metric is on by default: type a symbol and see the full picture at
-  // once. The toggles still narrow the view for anyone who wants less.
-  const [selectedMetrics, setSelectedMetrics] = useState(() => new Set(ALL_METRIC_KEYS));
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [dataStatus, setDataStatus] = useState(null);
   const [quoteDataStatus, setQuoteDataStatus] = useState(null);
   const [recentTickers, setRecentTickers] = useState(() => loadRecentTickers(user && user.id));
-
-  function toggleMetric(key) {
-    setSelectedMetrics((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-  const allSelected = selectedMetrics.size === ALL_METRIC_KEYS.length;
-  function toggleAll() {
-    setSelectedMetrics(allSelected ? new Set() : new Set(ALL_METRIC_KEYS));
-  }
 
   async function lookupSymbol(symbol) {
     if (!user) {
@@ -357,7 +155,7 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
               </div>
               <span className="empty-rich-kicker">מחקר פיננסי</span>
               <h3 id="fund-guest-title">להכיר את המניה לפני שמחליטים.</h3>
-              <p>בדוק נתוני שווי, מינוף, צמיחה ומועדי דוחות לפני המשך המחקר.</p>
+              <p>הכנסות, רווחיות, תזרים, חוב ונורות אדומות מתוך הדוחות הרשמיים, לפני שממשיכים במחקר.</p>
               <div className="empty-rich-pills">
                 <span className="empty-rich-pill">מדדים פיננסיים</span>
                 <span className="empty-rich-pill">חיפוש לפי סימול</span>
@@ -388,8 +186,6 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
       </div>
     );
   }
-
-  const visibleMetrics = SELECTABLE_METRICS.filter((m) => selectedMetrics.has(m.key));
 
   return (
     <div className="page-content fund-page">
@@ -454,38 +250,6 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
             ))}
           </div>
         )}
-
-        <div className="fund-picker">
-          <div className="fund-picker-head">
-            <span className="fund-picker-title">בחירת מדדים</span>
-            <span className="fund-picker-count">
-              {selectedMetrics.size} <span className="fund-picker-count-total">/ {ALL_METRIC_KEYS.length}</span>
-            </span>
-          </div>
-          <button type="button" className="fund-picker-toggle-all" onClick={toggleAll}>
-            {allSelected ? 'ניקוי הבחירה' : 'בחירת הכול'}
-          </button>
-          <div className="fund-toggles">
-            {SELECTABLE_METRICS.map((m) => {
-              const on = selectedMetrics.has(m.key);
-              return (
-                <button
-                  key={m.key}
-                  type="button"
-                  className={'fund-toggle' + (on ? ' active' : '')}
-                  aria-pressed={on}
-                  onClick={() => toggleMetric(m.key)}
-                >
-                  <span className="fund-toggle-icon">
-                    <MetricIcon path={m.icon} />
-                  </span>
-                  <span className="fund-toggle-label">{m.label}</span>
-                  <span className="fund-toggle-dot" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       {error && <div className="error-bar">{error}</div>}
@@ -500,12 +264,11 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
             <div className="fund-result-quote">
               <span className="skel-bar skel-price" />
               <span className="skel-bar skel-change" />
-              <span className="skel-bar skel-cap" />
             </div>
           </div>
           <div className="fund-grid">
-            {(visibleMetrics.length ? visibleMetrics : SELECTABLE_METRICS).map((m) => (
-              <div key={m.key} className="fund-tile">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="fund-tile">
                 <div className="fund-tile-top">
                   <span className="skel-bar skel-tile-label" />
                   <span className="skel-bar skel-tile-sub" />
@@ -540,7 +303,9 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
                   ? '—'
                   : (result.change >= 0 ? '▲ ' : '▼ ') + Math.abs(result.change).toFixed(2) + '%'}
               </span>
-              <span className="fund-result-cap">{fmtCap(result.marketCap)} שווי שוק</span>
+              <span className="fund-result-cap">
+                תאריך הניתוח: <bdi dir="ltr">{new Date().toISOString().slice(0, 10)}</bdi>
+              </span>
             </div>
           </div>
 
@@ -555,41 +320,18 @@ export default function FundamentalsPage({ onUpgrade, onSignIn, onCreateAccount 
             </div>
           )}
 
-          {visibleMetrics.length === 0 ? (
-            <div className="fund-empty-hint">לא נבחרו מדדים. אפשר לבחור למעלה או ללחוץ על ״בחירת הכול״.</div>
-          ) : (
-            <div className="fund-grid">
-              {visibleMetrics.map((m) => {
-                const unverified = result.unverified && result.unverified[m.key];
-                const raw = result[m.key];
-                const hint = !unverified && m.hint ? m.hint(raw) : null;
-                const tone = !unverified && m.tone ? m.tone(raw) : null;
-                return (
-                  <div key={m.key} className="fund-tile">
-                    <div className="fund-tile-top">
-                      <span className="fund-tile-label">
-                        {m.label}
-                        <TermHint term={m.key} />
-                      </span>
-                      <span className="fund-tile-sub">{m.sub}</span>
-                    </div>
-                    {unverified ? (
-                      <>
-                        <div className="fund-tile-value is-unverified">—</div>
-                        <div className="fund-tile-hint tone-warn">הנתון לא אומת. אפשר לנסות שוב בהמשך</div>
-                      </>
-                    ) : (
-                      <>
-                        <div className={'fund-tile-value' + (tone ? ' tone-' + tone : '')}>{m.fmt(raw)}</div>
-                        {hint && <div className={'fund-tile-hint tone-' + hint.tone}>{hint.text}</div>}
-                      </>
-                    )}
-                    {m.key === 'peRatio' && <ForwardMultiple result={result} />}
-                  </div>
-                );
-              })}
+          {result.unverified && result.unverified.report && (
+            <div className="data-status-banner partial" role="status">
+              <strong>חלק מהמקורות לא ענו כרגע.</strong> חלקים שמסומנים ״לא נמצא״ עשויים להופיע אם תבדוק שוב בעוד כמה
+              דקות.
             </div>
           )}
+          {result.hasFilings === false && (
+            <div className="fund-empty-hint">
+              לא נמצאו דוחות 10-K ו־10-Q למניה הזו. ייתכן שזו חברה זרה שמגישה דוחות אחרים, או קרן סל.
+            </div>
+          )}
+          {result.report && <FundamentalsReport report={result.report} />}
         </div>
       )}
     </div>

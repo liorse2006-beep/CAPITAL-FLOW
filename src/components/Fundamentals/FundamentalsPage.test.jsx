@@ -23,7 +23,7 @@ describe('FundamentalsPage', () => {
   it('gates the lookup behind sign-in for a logged-out visitor, never showing the search UI', () => {
     renderPage();
     // The guest gate explains the feature without rendering a fake data result.
-    expect(screen.getByText(/בדוק נתוני שווי, מינוף, צמיחה ומועדי דוחות לפני המשך המחקר\./i)).toBeInTheDocument();
+    expect(screen.getByText(/הכנסות, רווחיות, תזרים, חוב ונורות אדומות מתוך הדוחות הרשמיים/i)).toBeInTheDocument();
     expect(screen.queryByText('AAPL')).not.toBeInTheDocument();
     expect(screen.queryByText(/live read/i)).not.toBeInTheDocument();
     expect(screen.queryByText('בדיקת מניה')).not.toBeInTheDocument();
@@ -42,29 +42,76 @@ describe('FundamentalsPage', () => {
 });
 
 describe('FundamentalsPage — Premium user with a lookup result', () => {
+  const src = (end) => ({ form: '10-K', periodEnd: end, filed: end, accession: 'x' });
   const FAKE_RESULT = {
     symbol: 'AAPL',
     name: 'Apple Inc.',
     price: 190.5,
     change: 0.8,
-    marketCap: 3e12,
-    floatShares: 1.44e10,
-    shortPercent: 0.01,
-    peRatio: 31.2,
-    forwardPE: 24.8,
-    pegRatio: 1.6,
-    debtToEquity: 1.45,
-    revenueGrowth5Y: 8.9,
-    nextEarningsDate: '2026-11-05',
-    unverified: {
-      floatShares: false,
-      shortPercent: false,
-      peRatio: true, // Finnhub failed for this one — must show "not verified", not a fake 31.2
-      forwardPE: false,
-      pegRatio: false,
-      debtToEquity: false,
-      revenueGrowth5Y: false,
-      nextEarningsDate: false,
+    hasFilings: true,
+    unverified: { report: false },
+    report: {
+      business: {
+        description: 'Apple designs smartphones and computers.',
+        sector: 'Technology',
+        industry: 'Consumer Electronics',
+      },
+      periods: {
+        years: [
+          { label: 'FY2023', source: src('2023-09-30') },
+          { label: 'FY2024', source: src('2024-09-28') },
+          { label: 'FY2025', source: src('2025-09-27') },
+        ],
+        quarter: { label: 'Q4 FY2025', source: { ...src('2025-09-27'), derived: 'annual minus nine months' } },
+        quarterYearAgo: { label: 'Q4 FY2024', source: src('2024-09-28') },
+      },
+      rows: [
+        { key: 'revenue', years: [300e9, 350e9, 400e9], quarter: 110e9, quarterYearAgo: 95e9, trend: 'better' },
+        { key: 'eps', years: [5, 6, 7], quarter: 2, quarterYearAgo: 1.7, trend: 'better' },
+        { key: 'grossMargin', years: [0.4, 0.42, 0.45], quarter: 0.46, quarterYearAgo: 0.44, trend: 'better' },
+        { key: 'operatingMargin', years: [0.3, 0.29, 0.28], quarter: 0.3, quarterYearAgo: 0.29, trend: 'worse' },
+        { key: 'netMargin', years: [0.25, 0.25, 0.25], quarter: 0.26, quarterYearAgo: 0.25, trend: 'flat' },
+        { key: 'ocf', years: [100e9, 110e9, 120e9], quarter: 30e9, quarterYearAgo: 28e9, trend: 'better' },
+        { key: 'fcf', years: [90e9, 100e9, 110e9], quarter: 27e9, quarterYearAgo: 25e9, trend: 'better' },
+        { key: 'roic', years: [0.5, 0.55, 0.6], quarter: null, quarterYearAgo: null, trend: 'better' },
+        { key: 'netDebt', years: [-10e9, -20e9, -30e9], quarter: null, quarterYearAgo: null, trend: 'better' },
+        { key: 'interestCoverage', years: [30, 40, 50], quarter: null, quarterYearAgo: null, trend: 'better' },
+        { key: 'currentRatio', years: [1.1, 1.0, 0.9], quarter: null, quarterYearAgo: null, trend: 'worse' },
+        { key: 'quickRatio', years: [0.9, 0.8, 0.7], quarter: null, quarterYearAgo: null, trend: 'worse' },
+        { key: 'dilutedShares', years: [16e9, 15.5e9, 15e9], quarter: 14.9e9, quarterYearAgo: 15.4e9, trend: 'better' },
+        { key: 'sbc', years: [10e9, 11e9, 12e9], quarter: 3e9, quarterYearAgo: 2.8e9, trend: 'worse' },
+      ],
+      growth: {
+        revenueGrowthLast: 0.14,
+        revenueGrowthPrev: 0.17,
+        operatingGrowthLast: 0.1,
+        cashToProfit: 1.2,
+        fcfPositive: true,
+      },
+      capital: {
+        shares: [16e9, 15.5e9, 15e9],
+        sharesChange: -0.06,
+        buybacks: 90e9,
+        dividends: 15e9,
+        fcf: 110e9,
+        insider: { since: '2025-06-01', sellValue: 5e6, sellers: 2, buyValue: 0, buyers: 0 },
+      },
+      redFlags: [
+        { key: 'marginsFalling', found: true },
+        { key: 'roicWeak', found: false },
+        { key: 'cashBelowProfit', found: null },
+      ],
+      valuation: {
+        pe: 31.2,
+        peFiveYearAverage: 28,
+        peYears: 5,
+        pePeers: 25,
+        evEbitda: 22,
+        evEbitdaPeers: 18,
+        evSales: 8,
+        evSalesPeers: 5,
+        peers: ['MSFT', 'GOOGL'],
+      },
     },
   };
 
@@ -97,58 +144,62 @@ describe('FundamentalsPage — Premium user with a lookup result', () => {
     return { ...utils, fetchMock };
   }
 
-  it('starts with every metric selected, so a lookup shows the full picture at once', async () => {
-    const user = userEvent.setup();
-    renderPremiumPage();
-
-    await screen.findByPlaceholderText(/סימול מניה/);
-    expect(screen.getByRole('button', { name: 'מניות סחירות' })).toHaveAttribute('aria-pressed', 'true');
-
-    await user.type(screen.getByPlaceholderText(/סימול מניה/), 'AAPL');
-    await user.click(screen.getByText('בדיקת מניה'));
-
-    expect(await screen.findByText('Apple Inc.')).toBeInTheDocument();
-    expect(screen.queryByText(/לא נבחרו מדדים/)).not.toBeInTheDocument();
-  });
-
-  it('runs a lookup and shows the result, with an unverified field flagged distinctly instead of a value', async () => {
-    const user = userEvent.setup();
-    renderPremiumPage();
-
-    await screen.findByPlaceholderText(/סימול מניה/);
-    await user.type(screen.getByPlaceholderText(/סימול מניה/), 'AAPL');
-    await user.click(screen.getByText('בדיקת מניה'));
-
-    // 'AAPL' text now also appears in the Recent chip added by this same
-    // lookup — wait on the company name instead, which stays unique.
-    expect(await screen.findByText('Apple Inc.')).toBeInTheDocument();
-    // Nothing is selected by default — turn every tile on to check them.
-
-    expect(screen.getByText('הנתון לא אומת. אפשר לנסות שוב בהמשך')).toBeInTheDocument();
-    // A field Finnhub actually answered must never be replaced by the
-    // unverified message — only the one flagged unverified is.
-    expect(screen.queryByText('31.20')).not.toBeInTheDocument();
-    expect(screen.getByText('1.45')).toBeInTheDocument();
-  });
-
-  it('shows forward P/E inside the current P/E tile and PEG as its own metric', async () => {
-    const user = userEvent.setup();
-    const result = {
-      ...FAKE_RESULT,
-      unverified: { ...FAKE_RESULT.unverified, peRatio: false },
-    };
-    renderPremiumPage(result);
-
+  async function lookup(user) {
     await screen.findByPlaceholderText(/סימול מניה/);
     await user.type(screen.getByPlaceholderText(/סימול מניה/), 'AAPL');
     await user.click(screen.getByText('בדיקת מניה'));
     await screen.findByText('Apple Inc.');
+  }
 
-    expect(screen.getByText('31.20')).toBeInTheDocument();
-    expect(screen.getByText('24.80')).toBeInTheDocument();
-    expect(screen.getByText('1.60')).toBeInTheDocument();
-    expect(screen.getByText('מכפיל רווח עתידי')).toBeInTheDocument();
-    expect(screen.getAllByText('מכפיל צמיחה')).toHaveLength(2);
+  it('shows the report sections in the protocol order, with no metric picker', async () => {
+    const user = userEvent.setup();
+    renderPremiumPage();
+    await lookup(user);
+
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(titles).toEqual([
+      'העסק',
+      'כרטיס מספרים',
+      'איכות הצמיחה והמזומן',
+      'הקצאת הון',
+      'נורות אדומות',
+      'הערכת שווי בהקשר',
+    ]);
+    expect(screen.queryByText('בחירת מדדים')).not.toBeInTheDocument();
+    // Removed swing-trading metrics are gone from the page.
+    expect(screen.queryByText('מניות סחירות')).not.toBeInTheDocument();
+    expect(screen.queryByText('שורט')).not.toBeInTheDocument();
+  });
+
+  it('fills the numbers card with three years, the quarter and its source', async () => {
+    const user = userEvent.setup();
+    renderPremiumPage();
+    await lookup(user);
+
+    expect(screen.getByText('$400.00B')).toBeInTheDocument();
+    expect(screen.getByText('45.0%')).toBeInTheDocument();
+    expect(screen.getAllByText('לא נמצא').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/10-K · עד 2025-09-27/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/נתוני רבעון מחושבים מההפרש/)).toBeInTheDocument();
+  });
+
+  it('answers each red flag with yes, no or not found', async () => {
+    const user = userEvent.setup();
+    renderPremiumPage();
+    await lookup(user);
+
+    const flagRow = (text) => screen.getByText(text).closest('tr');
+    expect(flagRow(/השוליים התפעוליים יורדים/)).toHaveTextContent('כן');
+    expect(flagRow(/או יורדת שנתיים ברציפות/)).toHaveTextContent('לא');
+    expect(flagRow(/תזרים שוטף מתחת/)).toHaveTextContent('לא נמצא');
+  });
+
+  it('asks to try again when a source failed to answer', async () => {
+    const user = userEvent.setup();
+    renderPremiumPage({ ...FAKE_RESULT, unverified: { report: true } });
+    await lookup(user);
+
+    expect(screen.getByText(/חלק מהמקורות לא ענו כרגע/)).toBeInTheDocument();
   });
 
   it('warns visibly when a result used stale or incomplete market data', async () => {
@@ -165,32 +216,6 @@ describe('FundamentalsPage — Premium user with a lookup result', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent(/חלק מהנתונים לא אומתו\./i);
     expect(screen.getByRole('status')).toHaveTextContent(/המחיר המוצג אינו עדכני\. אפשר לבדוק שוב בעוד כמה דקות\./i);
-  });
-
-  it('deselecting a metric hides its tile, and Select all brings every tile back', async () => {
-    const user = userEvent.setup();
-    renderPremiumPage();
-
-    await screen.findByPlaceholderText(/סימול מניה/);
-    await user.type(screen.getByPlaceholderText(/סימול מניה/), 'AAPL');
-    await user.click(screen.getByText('בדיקת מניה'));
-    await screen.findByText('Apple Inc.');
-
-    // Nothing is selected by default — select everything first so this
-    // test can exercise deselecting a single one against a known baseline.
-
-    // "Debt / Equity" appears twice while its tile is shown: the filter chip
-    // and the result tile. Deselecting removes the tile, leaving just the chip.
-    expect(screen.getAllByText('חוב להון')).toHaveLength(2);
-    // Toggle the chip off via its accessible name (the check glyph is
-    // aria-hidden, so the button's name is just the metric label).
-    await user.click(screen.getByRole('button', { name: /^חוב להון$/ }));
-    expect(screen.getAllByText('חוב להון')).toHaveLength(1);
-
-    // With one deselected the batch button reads "Select all" — clicking it
-    // restores every tile.
-    await user.click(screen.getByRole('button', { name: /בחירת הכול/i }));
-    expect(screen.getAllByText('חוב להון')).toHaveLength(2);
   });
 
   it('a successful lookup adds a Recent chip, and clicking it re-runs the lookup for that ticker', async () => {
@@ -256,7 +281,7 @@ describe("FundamentalsPage — free-tier access mirrors the server's trial gate"
   it('still shows the upsell for a free account whose trial has ended (elite_access false)', async () => {
     renderAsUser({ id: 3, email: 'expired@test.local', tier: 'free', is_premium: false, elite_access: false });
     expect(
-      await screen.findByText(/בדוק נתוני שווי, מינוף, צמיחה ומועדי דוחות לפני המשך המחקר\./i)
+      await screen.findByText(/הכנסות, רווחיות, תזרים, חוב ונורות אדומות מתוך הדוחות הרשמיים/i)
     ).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/סימול מניה/)).not.toBeInTheDocument();
   });

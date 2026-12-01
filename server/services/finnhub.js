@@ -156,4 +156,20 @@ async function fetchFinnhubMetric(symbol) {
   }
 }
 
-module.exports = { fetchFinnhubQuote, fetchFinnhubMetric, finnhubFetch, parseFinnhubQuote, parseFinnhubMetric };
+// Raw JSON from any Finnhub endpoint path ("stock/peers?symbol=X"). Throws
+// when Finnhub could not answer, so callers can tell a failed request apart
+// from a real, empty answer.
+async function fetchFinnhubJson(path) {
+  const res = await finnhubFetch('https://finnhub.io/api/v1/' + path);
+  if (!res) throw new Error('Finnhub is unavailable');
+  return res.json();
+}
+
+module.exports = {
+  fetchFinnhubQuote,
+  fetchFinnhubMetric,
+  fetchFinnhubJson,
+  finnhubFetch,
+  parseFinnhubQuote,
+  parseFinnhubMetric,
+};

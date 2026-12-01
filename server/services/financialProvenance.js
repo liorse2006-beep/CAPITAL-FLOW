@@ -116,13 +116,13 @@ const MOVING_AVERAGE_SOURCES = [
 const FUNDAMENTALS_SOURCES = [
   {
     provider: 'Yahoo Finance',
-    role: 'quote and key statistics',
-    fields: ['price', 'market cap', 'float', 'short interest', 'forward P/E', 'PEG', 'earnings date'],
+    role: 'quote and company profile',
+    fields: ['price', 'business description', 'sector'],
   },
   {
     provider: 'Finnhub',
-    role: 'fundamental metrics',
-    fields: ['current P/E', 'debt/equity', 'revenue growth'],
+    role: 'SEC filings (10-K / 10-Q), ratios, peers and insider transactions',
+    fields: ['financial statements', 'ROIC', 'P/E', 'EV/EBITDA', 'EV/Sales', 'peers', 'insider transactions'],
   },
 ];
 

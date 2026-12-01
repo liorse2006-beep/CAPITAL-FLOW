@@ -1,7 +1,8 @@
 const router = require('express').Router();
 const { requirePremiumOrTrial } = require('../middleware/authMiddleware');
 const { scanLimiter } = require('../middleware/rateLimiters');
-const { scanFundamentals } = require('../services/fundamentalsScanner');
+const quoteCache = require('../services/quoteCache');
+const { loadFundamentalsReport } = require('../services/fundamentalsReport');
 const { reportError } = require('../utils/reportError');
 const { buildFinancialProvenance, FUNDAMENTALS_SOURCES } = require('../services/financialProvenance');
 const { createTTLCache } = require('../utils/ttlCache');
@@ -18,9 +19,10 @@ const resultCache = createTTLCache(CACHE_TTL_MS);
 // not a universe scan. "on the whole market" was the first version of this
 // feature; it got replaced with this because the customer wants to pull up
 // one company they're already looking at, not browse a table of hundreds.
-// Premium/Elite feature (see tierFeatures.js — "Float & short interest
-// data" was already advertised there before this existed) — also opened up,
-// unlimited, to free accounts during their 7-day trial (requirePremiumOrTrial).
+// The page follows the "Ultimate Analysis" research protocol: reported
+// filings, growth and cash quality, capital allocation, red flags and
+// valuation in context (see services/fundamentalsReport.js). Premium/Elite,
+// and open to free accounts during their 7-day trial (requirePremiumOrTrial).
 router.get('/fundamentals', requirePremiumOrTrial, scanLimiter, async (req, res) => {
   const symbol = String(req.query.symbol || '')
     .toUpperCase()
@@ -52,8 +54,17 @@ router.get('/fundamentals', requirePremiumOrTrial, scanLimiter, async (req, res)
   }
 
   try {
-    const { results, dataStatus, quoteDataStatus, staleCount, dataAsOf } = await scanFundamentals([symbol]);
-    if (!results.length) {
+    const quotes = await quoteCache.getQuotes([symbol]);
+    const quote = quotes.get(symbol);
+    const quoteDataStatus =
+      quotes.usedStaleFallback === true || Number(quotes.staleCount || 0) > 0
+        ? 'stale'
+        : quotes.providerFailure
+          ? 'unavailable'
+          : 'complete';
+    const dataAsOf = quotes.dataAsOf || null;
+    const staleCount = Number(quotes.staleCount || 0);
+    if (!quote || !quote.regularMarketPrice) {
       if (quoteDataStatus === 'unavailable') {
         return res.status(503).json({
           error: 'Market data is temporarily unavailable. Please try again in a few minutes.',
@@ -78,14 +89,25 @@ router.get('/fundamentals', requirePremiumOrTrial, scanLimiter, async (req, res)
         .json({ error: 'No data found for ' + symbol + ' (delisted, too small, or an unknown ticker)' });
     }
 
+    const { report, failed, hasFilings } = await loadFundamentalsReport(symbol);
+    const result = {
+      symbol,
+      name: quote.longName || quote.shortName || symbol,
+      price: quote.regularMarketPrice,
+      change: quote.regularMarketChangePercent ?? null,
+      hasFilings,
+      report,
+      // Sources that failed to answer right now (not ones with nothing to
+      // report): the page asks to try again instead of showing gaps as final.
+      unverified: { report: failed.length > 0 },
+    };
+    const dataStatus = failed.length || quoteDataStatus !== 'complete' ? 'partial' : 'complete';
     const scanTime = new Date().toISOString();
-    // A result with fields a provider failed to answer is not cached: the
-    // screen tells the customer to try again, and a retry must reach the
-    // providers instead of replaying the same partial answer for 10 minutes.
-    const partial = Object.values(results[0].unverified || {}).some(Boolean);
-    if (!partial)
+    // A result with sources that failed to answer is not cached: a retry
+    // must reach the providers instead of replaying the same partial answer.
+    if (!failed.length)
       resultCache.set(symbol, {
-        result: results[0],
+        result,
         scanTime,
         dataStatus,
         quoteDataStatus,
@@ -95,7 +117,7 @@ router.get('/fundamentals', requirePremiumOrTrial, scanLimiter, async (req, res)
       });
 
     res.json({
-      result: results[0],
+      result,
       scanTime,
       dataStatus,
       quoteDataStatus,
