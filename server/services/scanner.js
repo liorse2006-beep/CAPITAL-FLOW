@@ -3,6 +3,9 @@ const quoteCache = require('./quoteCache');
 const finnhub = require('./finnhub');
 const { fetchMassiveMetrics } = require('./massive');
 const { getETMinutes, calculateRVOL } = require('./rvol');
+
+// 10:00 ET: from here enough of the session has traded for RVOL to be stable.
+const RVOL_FROM_ET_MINUTES = 10 * 60;
 const { buildFinancialProvenance, CAPITAL_FLOW_SOURCES } = require('./financialProvenance');
 
 // ── Slow-data caches ─────────────────────────────────────────────────────────
@@ -242,15 +245,21 @@ async function scanTickers(tickers, options) {
     );
     if (quoteMarketCap < minMarketCap) return;
 
-    var volumeRatio = Math.round((quoteVolume / avgVolume) * 100) / 100;
+    // The minimum ratio is checked against the same figure the results show.
+    // During the session that is the time-adjusted RVOL (today's volume so far
+    // against what normally trades by this hour); comparing a partial day with
+    // a full-day average would hide most real spikes until the close. Before
+    // 10:00 ET too little has traded for a stable estimate, so the plain ratio
+    // is used instead.
+    var dailyRatio = Math.round((quoteVolume / avgVolume) * 100) / 100;
+    var rvol = etMins >= RVOL_FROM_ET_MINUTES ? calculateRVOL(quoteVolume, avgVolume, etMins) : null;
+    var volumeRatio = rvol != null ? rvol : dailyRatio;
     if (volumeRatio < minVolumeRatio) return;
 
     var price = quotePrice;
     if (minPrice > 0 && price < minPrice) return;
     if (maxPrice > 0 && price > maxPrice) return;
     if (minVolNum > 0 && quoteVolume < minVolNum) return;
-
-    var rvol = calculateRVOL(quoteVolume, avgVolume, etMins);
 
     var match = {
       symbol: quote.symbol,
@@ -260,6 +269,7 @@ async function scanTickers(tickers, options) {
       volume: quoteVolume,
       avgVolume: avgVolume,
       volumeRatio: volumeRatio,
+      dailyRatio: dailyRatio,
       rvol: rvol,
       marketCap: quoteMarketCap,
       sector: 'Pending',

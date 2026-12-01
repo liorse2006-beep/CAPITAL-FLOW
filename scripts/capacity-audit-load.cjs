@@ -2,7 +2,12 @@
 // The only permitted destination is the fixed offline synthetic fixture loopback.
 const assert = require('node:assert/strict');
 const { performance, monitorEventLoopDelay } = require('node:perf_hooks');
-const { CAPACITY_STAGES, MAX_P95_MS, assertSuccessfulAudit } = require('./capacity-audit-contract.cjs');
+const {
+  CAPACITY_STAGES,
+  MAX_P95_MS,
+  assertSuccessfulAudit,
+  annotateFailure,
+} = require('./capacity-audit-contract.cjs');
 const { counterDelta, cgroupCpuCounterDelta } = require('./capacity-audit-diagnostics.cjs');
 const { installClientRequestTrace } = require('./capacity-client-trace.cjs');
 const ORIGIN = 'http://127.0.0.1:3001';
@@ -233,6 +238,7 @@ async function main() {
   } catch (error) {
     report.fixtureVerdict = 'FAIL';
     report.failureReason = error.message;
+    annotateFailure('Capacity burst', error.message, report.stages[report.stages.length - 1]);
     throw error;
   } finally {
     clientTrace.stop();

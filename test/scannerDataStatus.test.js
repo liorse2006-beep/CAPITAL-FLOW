@@ -149,3 +149,33 @@ test('scanner enrichment stays bounded while preserving result order', async () 
   assert.deepStrictEqual(values, [0, 2, 4, 6, 8, 10, 12]);
   assert.ok(peak <= 3, `expected at most three workers, saw ${peak}`);
 });
+
+// Mid-session the minimum ratio must be checked against the time-adjusted
+// RVOL the results show, not today's partial volume against a full-day
+// average (which hid real spikes until the close).
+function midSessionQuote(symbol) {
+  return { ...quote(symbol), regularMarketVolume: 1_600_000, averageDailyVolume10Day: 2_000_000 };
+}
+
+test('Capital Flow filters a mid-session scan by the RVOL it displays', async (t) => {
+  // Tuesday 1 Dec 2026, 12:00 New York: 40% of a normal day has traded, so
+  // 1.6M against a 2M average is RVOL 2.0 although the plain ratio is 0.8.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T17:00:00Z') });
+  t.mock.method(quoteCache, 'getQuotes', async () => new Map([['MIDDAY', midSessionQuote('MIDDAY')]]));
+
+  const result = await scanTickers(['MIDDAY'], { minVolumeRatio: 1.5, minMarketCap: 1 });
+
+  assert.strictEqual(result.results.length, 1);
+  assert.strictEqual(result.results[0].volumeRatio, 2);
+  assert.strictEqual(result.results[0].rvol, 2);
+  assert.strictEqual(result.results[0].dailyRatio, 0.8);
+});
+
+test('Capital Flow uses the plain ratio before 10:00 New York, when RVOL is not yet stable', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T14:45:00Z') });
+  t.mock.method(quoteCache, 'getQuotes', async () => new Map([['EARLY', midSessionQuote('EARLY')]]));
+
+  const result = await scanTickers(['EARLY'], { minVolumeRatio: 1.5, minMarketCap: 1 });
+
+  assert.deepStrictEqual(result.results, []);
+});

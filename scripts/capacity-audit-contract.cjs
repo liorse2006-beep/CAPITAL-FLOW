@@ -20,4 +20,25 @@ function assertSuccessfulAudit(report) {
   }
 }
 
-module.exports = { CAPACITY_STAGES, MAX_P95_MS, assertSuccessfulAudit };
+// Run logs need a GitHub sign-in, but annotations are public. Printing the
+// failure as a workflow annotation keeps the reason (and the stage it
+// happened at) readable from the public check-run API.
+function escapeAnnotation(value) {
+  return String(value).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+function annotateFailure(title, reason, stage) {
+  const where = stage
+    ? ' at ' +
+      stage.virtualUsers +
+      ' users: p95 ' +
+      stage.latencyMs?.p95 +
+      'ms, failures ' +
+      stage.failures +
+      ', statuses ' +
+      JSON.stringify(stage.statuses || {})
+    : '';
+  console.log('::error title=' + escapeAnnotation(title) + '::' + escapeAnnotation(reason + where));
+}
+
+module.exports = { CAPACITY_STAGES, MAX_P95_MS, assertSuccessfulAudit, annotateFailure };

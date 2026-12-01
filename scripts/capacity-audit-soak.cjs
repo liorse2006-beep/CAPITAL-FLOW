@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const { performance } = require('node:perf_hooks');
 const { fixtureFetch, fixtureJson } = require('./capacity-audit-load.cjs');
+const { annotateFailure } = require('./capacity-audit-contract.cjs');
 const PREFIX = '/__isolated-capacity-fixture';
 const DURATION_MS = 300000;
 // Four reads per cycle: 96 requests/minute, below the unchanged 120/minute
@@ -158,6 +159,15 @@ async function main() {
   } catch (error) {
     report.fixtureVerdict = 'FAIL';
     report.failureReason = error.message;
+    annotateFailure(
+      'Capacity soak',
+      error.message +
+        ' (p95 ' +
+        (report.latencyMs && report.latencyMs.p95) +
+        'ms, statuses ' +
+        JSON.stringify(report.statuses || {}) +
+        ')'
+    );
     throw error;
   } finally {
     report.finishedAt = new Date().toISOString();

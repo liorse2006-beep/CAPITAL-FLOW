@@ -176,3 +176,20 @@ test('CPU throttle evidence is allowlisted, measured by deltas and never fabrica
   assert.equal(cgroupCpuCounterDelta(null, parseCgroupCpuStats(source)), null);
   assert.deepEqual(cgroupCpuCounterDelta({ nr_periods: 50 }, { nr_periods: 40 }), {});
 });
+
+test('a failed capacity run prints its reason as a public workflow annotation', (t) => {
+  const { annotateFailure } = require('../scripts/capacity-audit-contract.cjs');
+  const lines = [];
+  t.mock.method(console, 'log', (line) => lines.push(line));
+
+  annotateFailure('Capacity burst', 'p95 exceeds fixture limit\nsecond line 100%', {
+    virtualUsers: 500,
+    latencyMs: { p95: 2412 },
+    failures: 0,
+    statuses: { 200: 6000 },
+  });
+
+  assert.deepEqual(lines, [
+    '::error title=Capacity burst::p95 exceeds fixture limit%0Asecond line 100%25 at 500 users: p95 2412ms, failures 0, statuses {"200":6000}',
+  ]);
+});
