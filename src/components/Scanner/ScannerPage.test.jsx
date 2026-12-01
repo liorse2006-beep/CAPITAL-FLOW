@@ -263,8 +263,13 @@ describe('ScannerPage mobile result surface', () => {
       );
 
       expect(screen.getAllByText('שווי שוק')[0]).toBeInTheDocument();
-      expect(screen.getByText('נפח ממוצע')).toBeInTheDocument();
-      expect(screen.getByText('נפח נוכחי')).toBeInTheDocument();
+      expect(screen.queryByText('נפח ממוצע')).not.toBeInTheDocument();
+      expect(screen.queryByText('נפח נוכחי')).not.toBeInTheDocument();
+      const tvLinks = container.querySelectorAll('a.chart-open-btn');
+      expect(tvLinks.length).toBeGreaterThan(0);
+      expect(tvLinks[0].getAttribute('href')).toBe(
+        'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(mockRow.symbol)
+      );
       expect(screen.getAllByText('סקטור')[0]).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /read market news/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /ask the assistant/i })).not.toBeInTheDocument();

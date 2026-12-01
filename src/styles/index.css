@@ -7931,47 +7931,37 @@ html.a11y-highlight-links a {
 
 .scanner-results-table th:nth-child(1),
 .scanner-results-table td:nth-child(1) {
-  width: 42px;
+  width: 220px;
 }
 
 .scanner-results-table th:nth-child(2),
 .scanner-results-table td:nth-child(2) {
-  width: 112px;
+  width: 95px;
 }
 
 .scanner-results-table th:nth-child(3),
 .scanner-results-table td:nth-child(3) {
-  width: 205px;
+  width: 95px;
 }
 
 .scanner-results-table th:nth-child(4),
 .scanner-results-table td:nth-child(4) {
-  width: 105px;
+  width: 95px;
 }
 
 .scanner-results-table th:nth-child(5),
 .scanner-results-table td:nth-child(5) {
-  width: 95px;
+  width: 100px;
 }
 
 .scanner-results-table th:nth-child(6),
 .scanner-results-table td:nth-child(6) {
-  width: 105px;
+  width: 130px;
 }
 
 .scanner-results-table th:nth-child(7),
 .scanner-results-table td:nth-child(7) {
-  width: 125px;
-}
-
-.scanner-results-table th:nth-child(8),
-.scanner-results-table td:nth-child(8) {
-  width: 145px;
-}
-
-.scanner-results-table th:nth-child(9),
-.scanner-results-table td:nth-child(9) {
-  width: 86px;
+  width: 100px;
 }
 
 .ma-results-table th:nth-child(1),
@@ -16808,4 +16798,103 @@ html.a11y-highlight-links a {
 }
 .tier-matrix-plan-price-row {
   flex-wrap: wrap;
+}
+
+/* ── Scanner results: one "stock" cell (symbol over a short company name),
+   quiet sector text and row actions that come forward on hover ── */
+.stock-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.stock-cell-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.25;
+}
+.stock-cell-symbol {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-0);
+  text-align: start;
+}
+.stock-cell-name {
+  font-family: var(--font);
+  direction: ltr;
+  font-size: 11.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+}
+.scanner-results-table .col-mcap {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.scanner-results-table .col-sector {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+.scanner-results-table .result-row-actions-inner {
+  color: var(--text-3);
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+.scanner-results-table tr:hover .result-row-actions-inner,
+.scanner-results-table .result-row-actions-inner:focus-within {
+  opacity: 1;
+}
+.scanner-results-table .star-btn.starred {
+  opacity: 1;
+}
+@media (hover: none) {
+  .scanner-results-table .result-row-actions-inner {
+    opacity: 1;
+  }
+}
+
+.scanner-result-list .mobile-card-identity {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.scanner-result-list .mobile-card-bottom {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.scanner-result-list .mobile-card-meta {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.scanner-result-list .mobile-card-sub {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.scanner-result-list .mobile-card-actions {
+  flex: 0 0 auto;
+}
+@media (max-width: 768px) {
+  .scanner-result-list .star-btn {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.024);
+  }
 }

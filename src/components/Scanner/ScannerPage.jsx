@@ -11,6 +11,7 @@ import { VolumeHighlights } from '../shared/MarketHighlights';
 import { fmt, friendlyError, alertLevelLabel, formatPrice, formatRatio, formatChange } from '../../utils/format';
 import useSeo from '../../hooks/useSeo';
 import { sectorName } from '../../utils/marketCopy';
+import { shortCompanyName } from '../../utils/format';
 
 function EarlierMatch({ row }) {
   if (!row.previousMatch) return null;
@@ -211,7 +212,6 @@ export default function ScannerPage({
   user,
   onUpgrade,
   onSignIn,
-  openChart,
   onCreateAccount,
   pushSupported,
   pushEnabled,
@@ -256,15 +256,6 @@ export default function ScannerPage({
     setShowUpgradeModal(true);
   }
 
-  function handleChart(symbol, name, event) {
-    event.stopPropagation();
-    if (!isPremium || !openChart) {
-      goToUpgrade();
-      return;
-    }
-    openChart(symbol, name);
-  }
-
   // The results table's remaining per-row actions (Chart/Alert) are icon-only,
   // no text — this one-time legend explains them
   // the first time a table is ever shown, then never appears again
@@ -283,6 +274,140 @@ export default function ScannerPage({
     } catch {
       // This optional preference must never block the scanner or its controls.
     }
+  }
+
+  // Watchlist star, TradingView link and alert bell, shared by the desktop row
+  // and the phone card so both always offer the same three actions.
+  function rowActions(r) {
+    const starred = isInWatchlist(r.symbol);
+    return (
+      <div className="result-row-actions-inner">
+        <button
+          className={'star-btn' + (starred ? ' starred' : '')}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleWatchlistTicker(r.symbol);
+          }}
+          title={starred ? 'הסרה מרשימת המעקב' : 'הוספה לרשימת המעקב'}
+          aria-label={starred ? 'הסרה מרשימת המעקב' : 'הוספה לרשימת המעקב'}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill={starred ? 'var(--accent)' : 'none'}
+            stroke={starred ? 'var(--accent)' : 'currentColor'}
+            strokeWidth="2"
+          >
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        </button>
+        <a
+          className="chart-open-btn"
+          href={'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(r.symbol)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          title="פתיחה ב־TradingView"
+          aria-label={'פתיחת ' + r.symbol + ' ב־TradingView'}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 3v18h18" />
+            <path d="M18.7 8l-5.1 5.1-4-4L3 15.6" />
+          </svg>
+        </a>
+        <button
+          className={'alert-create-btn' + (alertLevels && alertLevels[r.symbol] ? ' active' : '')}
+          disabled={r.previousMatch}
+          onClick={(e) => {
+            e.stopPropagation();
+            promptCreateAlert(r.symbol, r.price);
+          }}
+          title={
+            r.previousMatch
+              ? 'יש לרענן את ההתאמה לפני הגדרת התראה'
+              : alertLevels && alertLevels[r.symbol]
+                ? 'התראה מוגדרת ב-' + alertLevelLabel(alertLevels[r.symbol]) + ' — לחיצה לעריכה'
+                : 'יצירת התראה'
+          }
+          aria-label="יצירת התראה"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+        </button>
+      </div>
+    );
+  }
+
+  function stockCell(r) {
+    return (
+      <div className="stock-cell">
+        <img
+          className="ticker-logo"
+          src={'https://assets.parqet.com/logos/symbol/' + r.symbol + '?format=svg&size=32'}
+          alt=""
+          width={18}
+          height={18}
+          onError={(e) => {
+            e.target.style.display = 'none';
+          }}
+        />
+        <div className="stock-cell-text">
+          <span className="stock-cell-symbol" dir="ltr">
+            {r.symbol}
+          </span>
+          <span className="stock-cell-name" title={r.name}>
+            {shortCompanyName(r.name)}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  function ratioPill(r) {
+    if (r.rvol && r.rvol > 0) {
+      return (
+        <span className="vol-ratio-pill rvol-active">
+          <bdi dir="ltr">{formatRatio(r.rvol)}</bdi>
+        </span>
+      );
+    }
+    return (
+      <span
+        className={
+          'vol-hero' +
+          (r.volumeRatio >= 5
+            ? ' vol-extreme'
+            : r.volumeRatio >= 3
+              ? ' vol-high'
+              : r.volumeRatio >= 2
+                ? ' vol-moderate'
+                : '')
+        }
+      >
+        <bdi dir="ltr">{formatRatio(r.volumeRatio)}</bdi>
+      </span>
+    );
   }
 
   return (
@@ -879,7 +1004,7 @@ export default function ScannerPage({
                         <path d="M3 3v18h18" />
                         <path d="M18.7 8l-5.1 5.1-4-4L3 15.6" />
                       </svg>
-                      גרף
+                      TradingView
                     </span>
                     <span className="action-hint-item">
                       <svg
@@ -906,19 +1031,9 @@ export default function ScannerPage({
                   <table className="results-table scanner-results-table">
                     <thead>
                       <tr>
-                        <th className="result-rank-col">#</th>
                         <TH
-                          label="סימול"
+                          label="מניה"
                           field="symbol"
-                          sortField={sortField}
-                          sortDir={sortDir}
-                          isPremium={isPremium}
-                          onSort={handleSort}
-                          onSortReset={handleSortDoubleClick}
-                        />
-                        <TH
-                          label="שם"
-                          field="name"
                           sortField={sortField}
                           sortDir={sortDir}
                           isPremium={isPremium}
@@ -976,50 +1091,14 @@ export default function ScannerPage({
                       </tr>
                     </thead>
                     <tbody>
-                      {sorted.map((r, i) => (
+                      {sorted.map((r) => (
                         <tr key={r.symbol}>
-                          <td className="col-rank">{i + 1}</td>
-                          <td className="col-ticker">
-                            <div className="ticker-cell">
-                              <button
-                                className={'star-btn' + (isInWatchlist(r.symbol) ? ' starred' : '')}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleWatchlistTicker(r.symbol);
-                                }}
-                                title={isInWatchlist(r.symbol) ? 'הסרה מרשימת המעקב' : 'הוספה לרשימת המעקב'}
-                                aria-label={isInWatchlist(r.symbol) ? 'הסרה מרשימת המעקב' : 'הוספה לרשימת המעקב'}
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  width="14"
-                                  height="14"
-                                  fill={isInWatchlist(r.symbol) ? 'var(--accent)' : 'none'}
-                                  stroke={isInWatchlist(r.symbol) ? 'var(--accent)' : 'var(--text-3)'}
-                                  strokeWidth="2"
-                                >
-                                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                                </svg>
-                              </button>
-                              <img
-                                className="ticker-logo"
-                                src={'https://assets.parqet.com/logos/symbol/' + r.symbol + '?format=svg&size=32'}
-                                alt=""
-                                width={18}
-                                height={18}
-                                onError={(e) => {
-                                  e.target.style.display = 'none';
-                                }}
-                              />
-                              {r.symbol}
-                            </div>
-                          </td>
-                          <td className="col-name" title={r.name}>
-                            {r.name}
+                          <td className="col-stock">
+                            {stockCell(r)}
                             <EarlierMatch row={r} />
                           </td>
-                          <td style={{ color: 'var(--text-2)', fontSize: 12 }}>
-                            {r.marketCap > 0 ? fmt(r.marketCap) : '—'}
+                          <td className="col-mcap">
+                            <bdi dir="ltr">{r.marketCap > 0 ? fmt(r.marketCap) : '—'}</bdi>
                           </td>
                           <td>
                             <bdi dir="ltr">{formatPrice(r.price)}</bdi>
@@ -1027,89 +1106,9 @@ export default function ScannerPage({
                           <td className={r.change == null ? '' : r.change >= 0 ? 'col-pos' : 'col-neg'}>
                             <bdi dir="ltr">{formatChange(r.change)}</bdi>
                           </td>
-                          <td>
-                            <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                              {r.rvol && r.rvol > 0 ? (
-                                <>
-                                  <span className="vol-ratio-pill rvol-active">
-                                    <bdi dir="ltr">{formatRatio(r.rvol)}</bdi>
-                                  </span>
-                                  <div className="rvol-label">RVOL</div>
-                                </>
-                              ) : (
-                                <span
-                                  className={
-                                    'vol-hero' +
-                                    (r.volumeRatio >= 5
-                                      ? ' vol-extreme'
-                                      : r.volumeRatio >= 3
-                                        ? ' vol-high'
-                                        : r.volumeRatio >= 2
-                                          ? ' vol-moderate'
-                                          : '')
-                                  }
-                                >
-                                  <bdi dir="ltr">{formatRatio(r.volumeRatio)}</bdi>
-                                </span>
-                              )}
-                              <span className="vol-stack-mini" title="נפח ממוצע / נפח נוכחי">
-                                {fmt(r.avgVolume) + ' / ' + fmt(r.volume)}
-                              </span>
-                            </div>
-                          </td>
-                          <td>
-                            <span className="sector-chip">{sectorName(r.sector)}</span>
-                          </td>
-                          <td className="result-row-actions">
-                            <div className="result-row-actions-inner">
-                              <button
-                                className="chart-open-btn"
-                                onClick={(e) => handleChart(r.symbol, r.name, e)}
-                                title={isPremium ? 'פתיחת גרף מחיר' : 'פתיחת גרפים במסלול בתשלום'}
-                                aria-label={isPremium ? 'פתיחת גרף מחיר' : 'פתיחת גרפים במסלול בתשלום'}
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  width="14"
-                                  height="14"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M3 3v18h18" />
-                                  <path d="M18.7 8l-5.1 5.1-4-4L3 15.6" />
-                                </svg>
-                              </button>
-                              <button
-                                className={'alert-create-btn' + (alertLevels && alertLevels[r.symbol] ? ' active' : '')}
-                                disabled={r.previousMatch}
-                                onClick={() => promptCreateAlert(r.symbol, r.price)}
-                                title={
-                                  r.previousMatch
-                                    ? 'יש לרענן את ההתאמה לפני הגדרת התראה'
-                                    : alertLevels && alertLevels[r.symbol]
-                                      ? 'התראה מוגדרת ב-' + alertLevelLabel(alertLevels[r.symbol]) + ' — לחיצה לעריכה'
-                                      : 'יצירת התראה'
-                                }
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  width="14"
-                                  height="14"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                                </svg>
-                              </button>
-                            </div>
-                          </td>
+                          <td>{ratioPill(r)}</td>
+                          <td className="col-sector">{sectorName(r.sector)}</td>
+                          <td className="result-row-actions">{rowActions(r)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1117,164 +1116,39 @@ export default function ScannerPage({
                 </div>
                 {/* Mobile cards */}
                 <div className="mobile-cards mobile-result-list scanner-result-list">
-                  {sorted.map((r, i) => {
+                  {sorted.map((r) => {
                     const ratioClass =
                       r.volumeRatio >= 5 ? 'ratio-hot' : r.volumeRatio >= 3.5 ? 'ratio-warm' : 'ratio-ok';
                     return (
                       <div key={r.symbol} className={'mobile-card mobile-result-card ' + ratioClass}>
                         <div className="mobile-card-top">
-                          <div
-                            className="mobile-card-identity"
-                            style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}
-                          >
-                            <button
-                              className={'star-btn' + (isInWatchlist(r.symbol) ? ' starred' : '')}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleWatchlistTicker(r.symbol);
-                              }}
-                              title={isInWatchlist(r.symbol) ? 'הסרה מרשימת המעקב' : 'הוספה לרשימת המעקב'}
-                              aria-label={isInWatchlist(r.symbol) ? 'הסרה מרשימת המעקב' : 'הוספה לרשימת המעקב'}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="14"
-                                height="14"
-                                fill={isInWatchlist(r.symbol) ? 'var(--accent)' : 'none'}
-                                stroke={isInWatchlist(r.symbol) ? 'var(--accent)' : 'var(--text-3)'}
-                                strokeWidth="2"
-                              >
-                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                              </svg>
-                            </button>
-                            <img
-                              className="ticker-logo"
-                              src={'https://assets.parqet.com/logos/symbol/' + r.symbol + '?format=svg&size=32'}
-                              alt=""
-                              width={18}
-                              height={18}
-                              onError={(e) => {
-                                e.target.style.display = 'none';
-                              }}
-                            />
-                            <span className="mobile-card-ticker">{r.symbol}</span>
-                            <span className="mobile-card-name">{r.name}</span>
-                          </div>
-                          <div
-                            className="mobile-card-actions"
-                            style={{ display: 'flex', alignItems: 'center', gap: 4, flex: '0 0 auto' }}
-                          >
-                            <button
-                              className="chart-open-btn"
-                              onClick={(e) => handleChart(r.symbol, r.name, e)}
-                              title={isPremium ? 'פתיחת גרף מחיר' : 'פתיחת גרפים במסלול בתשלום'}
-                              aria-label={isPremium ? 'פתיחת גרף מחיר' : 'פתיחת גרפים במסלול בתשלום'}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="14"
-                                height="14"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M3 3v18h18" />
-                                <path d="M18.7 8l-5.1 5.1-4-4L3 15.6" />
-                              </svg>
-                            </button>
-                            <button
-                              className={'alert-create-btn' + (alertLevels && alertLevels[r.symbol] ? ' active' : '')}
-                              disabled={r.previousMatch}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                promptCreateAlert(r.symbol, r.price);
-                              }}
-                              title={
-                                r.previousMatch
-                                  ? 'יש לרענן את ההתאמה לפני הגדרת התראה'
-                                  : alertLevels && alertLevels[r.symbol]
-                                    ? 'התראה מוגדרת ב-' + alertLevelLabel(alertLevels[r.symbol]) + ' — לחיצה לעריכה'
-                                    : 'יצירת התראה'
-                              }
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                width="12"
-                                height="12"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                              </svg>
-                            </button>
-                            <span className="mobile-card-rank">{'#' + (i + 1)}</span>
-                          </div>
+                          <div className="mobile-card-identity">{stockCell(r)}</div>
+                          {ratioPill(r)}
                         </div>
                         <EarlierMatch row={r} />
-                        <div className="mobile-card-mid">
-                          <span className="mobile-card-price">
-                            <bdi dir="ltr">{formatPrice(r.price)}</bdi>
-                          </span>
-                          <span
-                            className={'mobile-card-change ' + (r.change == null ? '' : r.change >= 0 ? 'pos' : 'neg')}
-                          >
-                            <bdi dir="ltr">{formatChange(r.change)}</bdi>
-                          </span>
-                        </div>
-                        <div className="mobile-result-card-grid">
-                          <div className="mobile-result-card-stat">
-                            <span className="mobile-result-card-label">
-                              שווי שוק <TermHint term="marketCap" />
+                        <div className="mobile-card-bottom">
+                          <div className="mobile-card-meta">
+                            <span className="mobile-card-price">
+                              <bdi dir="ltr">{formatPrice(r.price)}</bdi>
                             </span>
-                            <span className="mobile-result-card-value">{r.marketCap > 0 ? fmt(r.marketCap) : '—'}</span>
-                          </div>
-                          <div className="mobile-result-card-stat">
-                            <span className="mobile-result-card-label">
-                              RVOL <TermHint term="rvol" />
+                            <span
+                              className={
+                                'mobile-card-change ' + (r.change == null ? '' : r.change >= 0 ? 'pos' : 'neg')
+                              }
+                            >
+                              <bdi dir="ltr">{formatChange(r.change)}</bdi>
                             </span>
-                            {r.rvol && r.rvol > 0 ? (
-                              <span className="vol-ratio-pill rvol-active mobile-result-card-value">
-                                <bdi dir="ltr">{formatRatio(r.rvol)}</bdi>
-                              </span>
-                            ) : (
-                              <span
-                                className={
-                                  'mobile-result-card-value mobile-result-card-ratio' +
-                                  (r.volumeRatio >= 5
-                                    ? ' vol-extreme'
-                                    : r.volumeRatio >= 3
-                                      ? ' vol-high'
-                                      : r.volumeRatio >= 2
-                                        ? ' vol-moderate'
-                                        : '')
-                                }
-                              >
-                                <bdi dir="ltr">{formatRatio(r.volumeRatio)}</bdi>
-                              </span>
-                            )}
-                          </div>
-                          <div className="mobile-result-card-stat">
-                            <span className="mobile-result-card-label">נפח ממוצע</span>
-                            <span className="mobile-result-card-value">
-                              <bdi dir="ltr">{fmt(r.avgVolume)}</bdi>
+                            <span className="mobile-card-sub">
+                              {sectorName(r.sector)}
+                              {r.marketCap > 0 && (
+                                <>
+                                  {' · '}
+                                  <bdi dir="ltr">{fmt(r.marketCap)}</bdi>
+                                </>
+                              )}
                             </span>
                           </div>
-                          <div className="mobile-result-card-stat">
-                            <span className="mobile-result-card-label">נפח נוכחי</span>
-                            <span className="mobile-result-card-value">
-                              <bdi dir="ltr">{fmt(r.volume)}</bdi>
-                            </span>
-                          </div>
-                          <div className="mobile-result-card-stat mobile-result-card-stat-wide">
-                            <span className="mobile-result-card-label">סקטור</span>
-                            <span className="sector-chip">{sectorName(r.sector)}</span>
-                          </div>
+                          <div className="mobile-card-actions">{rowActions(r)}</div>
                         </div>
                       </div>
                     );

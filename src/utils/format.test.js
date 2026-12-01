@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmt, parseVolInput, friendlyError, formatPrice } from './format';
+import { fmt, parseVolInput, friendlyError, formatPrice, shortCompanyName } from './format';
 
 describe('fmt', () => {
   it('formats trillions', () => {
@@ -99,5 +99,21 @@ describe('formatPrice', () => {
     expect(formatPrice(true)).toBe('—');
     expect(formatPrice(0)).toBe('—');
     expect(formatPrice(-2)).toBe('—');
+  });
+});
+
+describe('shortCompanyName', () => {
+  it('drops legal suffixes so a results row shows the recognizable name', () => {
+    expect(shortCompanyName('The Cooper Companies, Inc.')).toBe('The Cooper Companies');
+    expect(shortCompanyName('McCormick & Company, Incorporated')).toBe('McCormick & Company');
+    expect(shortCompanyName('Regency Centers Corporation')).toBe('Regency Centers');
+    expect(shortCompanyName('Moderna, Inc.')).toBe('Moderna');
+    expect(shortCompanyName('Weyerhaeuser Company')).toBe('Weyerhaeuser');
+  });
+
+  it('keeps the original name when nothing would be left', () => {
+    expect(shortCompanyName('Company')).toBe('Company');
+    expect(shortCompanyName('')).toBe('');
+    expect(shortCompanyName(null)).toBe('');
   });
 });

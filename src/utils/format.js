@@ -113,3 +113,21 @@ export function formatRatio(value, decimals = 2) {
   if (!Number.isFinite(number) || number <= 0) return '—';
   return number.toFixed(decimals) + 'x';
 }
+
+// Company names from the data providers carry legal suffixes ("Inc.",
+// "Corporation", "Company, Incorporated") that crowd a results row. Strip
+// them, repeatedly, so only the name people recognize is left.
+const LEGAL_SUFFIX =
+  /[,\s]+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|Ltd\.?|Limited|N\.V\.|S\.A\.|L\.P\.)$/i;
+export function shortCompanyName(name) {
+  let value = String(name || '').trim();
+  let previous;
+  do {
+    previous = value;
+    value = value.replace(LEGAL_SUFFIX, '').trim();
+    // "Johnson & Johnson" style names stop here: "McCormick & Company" must
+    // not lose the word after its ampersand.
+    if (value.endsWith('&')) value = previous;
+  } while (value !== previous && value);
+  return value || String(name || '');
+}
