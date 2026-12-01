@@ -418,7 +418,7 @@ export default function MoneyFlow({
                           React.createElement(
                             'td',
                             { className: 'col-name', style: { fontFamily: 'var(--font)' } },
-                            sectorName(d.sector) || (etf && etf.name) || d.symbol
+                            sectorName((etf && etf.name) || d.sector)
                           ),
                           React.createElement('td', { dir: 'ltr' }, formatPrice(d.price)),
                           React.createElement(
@@ -565,9 +565,7 @@ export default function MoneyFlow({
                         <div className="mobile-result-card-identity">
                           <span className="mobile-result-card-rank">#{i + 1}</span>
                           <span className="mobile-card-ticker">{d.symbol}</span>
-                          <span className="mobile-card-name">
-                            {sectorName(d.sector) || (etf && etf.name) || d.symbol}
-                          </span>
+                          <span className="mobile-card-name">{sectorName((etf && etf.name) || d.sector)}</span>
                         </div>
                         <div className="mobile-result-card-actions">
                           <a
@@ -665,7 +663,7 @@ export default function MoneyFlow({
                         <div className="mobile-result-card-stat mobile-result-card-stat-wide">
                           <span className="mobile-result-card-label">סקטור</span>
                           <span className="mobile-result-card-sector-name">
-                            {sectorName(d.sector) || (etf && etf.name) || d.symbol}
+                            {sectorName((etf && etf.name) || d.sector)}
                           </span>
                         </div>
                       </div>
