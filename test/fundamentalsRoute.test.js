@@ -200,3 +200,37 @@ test('GET /api/fundamentals reports a provider outage as temporarily unavailable
     server.close();
   }
 });
+
+test('GET /api/fundamentals does not cache a partial answer, so a retry reaches the providers again', async (t) => {
+  const headers = await makeUser('fund-retry@test.local', 'elite', true);
+  const server = await startTestApp();
+  const port = server.address().port;
+  t.mock.method(quoteCache, 'getQuotes', async () => {
+    const m = new Map();
+    m.set('RTRY', {
+      symbol: 'RTRY',
+      shortName: 'Retry Corp.',
+      regularMarketPrice: 50,
+      regularMarketChangePercent: 1,
+      marketCap: 5e10,
+    });
+    return m;
+  });
+  let metricCalls = 0;
+  t.mock.method(finnhub, 'fetchFinnhubMetric', async () => {
+    metricCalls++;
+    return metricCalls === 1 ? null : { peRatio: 20, debtToEquity: 0.5, revenueGrowth5Y: 10 };
+  });
+  t.mock.method(yahoo, 'quoteSummary', async () => ({ defaultKeyStatistics: {}, calendarEvents: {} }));
+  try {
+    const first = await (await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=RTRY`, { headers })).json();
+    assert.strictEqual(first.result.peRatio, null);
+    assert.strictEqual(first.result.unverified.peRatio, true);
+
+    const second = await (await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=RTRY`, { headers })).json();
+    assert.strictEqual(metricCalls, 2, 'the retry asked the provider again');
+    assert.strictEqual(second.result.peRatio, 20);
+  } finally {
+    server.close();
+  }
+});

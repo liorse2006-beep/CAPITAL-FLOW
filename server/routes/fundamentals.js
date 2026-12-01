@@ -79,15 +79,20 @@ router.get('/fundamentals', requirePremiumOrTrial, scanLimiter, async (req, res)
     }
 
     const scanTime = new Date().toISOString();
-    resultCache.set(symbol, {
-      result: results[0],
-      scanTime,
-      dataStatus,
-      quoteDataStatus,
-      staleCount,
-      dataAsOf,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    });
+    // A result with fields a provider failed to answer is not cached: the
+    // screen tells the customer to try again, and a retry must reach the
+    // providers instead of replaying the same partial answer for 10 minutes.
+    const partial = Object.values(results[0].unverified || {}).some(Boolean);
+    if (!partial)
+      resultCache.set(symbol, {
+        result: results[0],
+        scanTime,
+        dataStatus,
+        quoteDataStatus,
+        staleCount,
+        dataAsOf,
+        expiresAt: Date.now() + CACHE_TTL_MS,
+      });
 
     res.json({
       result: results[0],
