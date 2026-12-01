@@ -2,13 +2,8 @@ import React, { useState } from 'react';
 import { fmt, alertLevelLabel, formatPrice, friendlyError, formatChange } from '../../utils/format';
 import useSeo from '../../hooks/useSeo';
 import AddTickerModal from './AddTickerModal';
-
-function RatioPill({ ratio }) {
-  if ((typeof ratio !== 'number' && typeof ratio !== 'string') || !Number.isFinite(Number(ratio)) || !(ratio > 0))
-    return '—';
-  const cls = ratio >= 5 ? 'hot' : ratio >= 2 ? 'warm' : 'ok';
-  return <span className={'ratio-pill ' + cls}>{ratio + 'x'}</span>;
-}
+import StockCell from '../shared/StockCell';
+import VolumePill from '../shared/VolumePill';
 
 // iOS Safari only exposes the Push API to sites added to the Home Screen
 // (display: standalone) — there is no way to enable push from a regular
@@ -315,11 +310,10 @@ export default function WatchlistPage({
             </div>
           </div>
           <div className="table-wrap">
-            <table className="results-table watchlist-results-table">
+            <table className="results-table watchlist-results-table quiet-row-actions">
               <thead>
                 <tr>
-                  <th>סימול</th>
-                  <th>שם</th>
+                  <th>מניה</th>
                   <th>מחיר</th>
                   <th>שינוי</th>
                   <th>יחס נפח</th>
@@ -332,24 +326,16 @@ export default function WatchlistPage({
                   const d = findQuote(sym);
                   return (
                     <tr key={sym}>
-                      <td className="col-ticker">
-                        <div className="ticker-cell">
-                          <img
-                            className="ticker-logo"
-                            src={'https://assets.parqet.com/logos/symbol/' + sym + '?format=svg&size=32'}
-                            alt=""
-                            width={18}
-                            height={18}
-                            onError={(e) => {
-                              e.target.style.display = 'none';
-                            }}
-                          />
-                          {sym}
-                        </div>
+                      <td className="col-stock">
+                        <StockCell
+                          symbol={sym}
+                          name={d && d.name}
+                          loading={!d && watchlistLoading}
+                          note={!d && watchlistData ? 'מחיר אינו זמין' : ''}
+                        />
                       </td>
                       {d ? (
                         <>
-                          <td className="col-name">{d.name}</td>
                           <td>
                             <bdi dir="ltr">{formatPrice(d.price)}</bdi>
                           </td>
@@ -357,15 +343,14 @@ export default function WatchlistPage({
                             <bdi dir="ltr">{formatChange(d.change)}</bdi>
                           </td>
                           <td>
-                            <RatioPill ratio={d.volumeRatio} />
+                            <VolumePill value={d.volumeRatio} />
                           </td>
-                          <td>{d.marketCap ? fmt(d.marketCap) : '—'}</td>
+                          <td className="col-mcap">
+                            <bdi dir="ltr">{d.marketCap ? fmt(d.marketCap) : '—'}</bdi>
+                          </td>
                         </>
                       ) : watchlistLoading ? (
                         <>
-                          <td>
-                            <span className="skel skel-text" />
-                          </td>
                           <td>
                             <span className="skel skel-num" />
                           </td>
@@ -381,9 +366,6 @@ export default function WatchlistPage({
                         </>
                       ) : (
                         <>
-                          <td className="col-name" style={{ color: 'var(--text-3)' }}>
-                            {watchlistData ? 'מחיר אינו זמין' : '—'}
-                          </td>
                           <td>—</td>
                           <td>—</td>
                           <td>—</td>
@@ -422,83 +404,59 @@ export default function WatchlistPage({
               const d = findQuote(sym);
               return (
                 <div key={sym} className="mobile-card mobile-result-card watchlist-result-card ratio-ok">
-                  <div className="mobile-result-card-header">
-                    <div className="mobile-result-card-identity">
-                      <span className="mobile-result-card-rank" aria-hidden="true">
-                        •
-                      </span>
-                      <img
-                        className="ticker-logo"
-                        src={'https://assets.parqet.com/logos/symbol/' + sym + '?format=svg&size=32'}
-                        alt=""
-                        width={18}
-                        height={18}
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                        }}
-                      />
-                      <span className="mobile-card-ticker">{sym}</span>
-                      {d && <span className="mobile-card-name">{d.name}</span>}
-                      {!d && watchlistLoading && <span className="skel skel-text" />}
+                  <div className="mobile-card-top">
+                    <div className="mobile-card-identity">
+                      <StockCell symbol={sym} name={d && d.name} loading={!d && watchlistLoading} />
                     </div>
-                    <div className="mobile-result-card-actions">
-                      <ChartLink symbol={sym} />
-                      <AlertButton
-                        symbol={sym}
-                        price={d && d.price}
-                        alertLevels={alertLevels}
-                        promptCreateAlert={promptCreateAlert}
-                      />
-                      <button
-                        className="star-btn-remove"
-                        onClick={() => toggleWatchlistTicker(sym)}
-                        aria-label={'הסרת ' + sym + ' מרשימת המעקב'}
-                      >
-                        {'\xd7'}
-                      </button>
+                    {d && <VolumePill value={d.volumeRatio} />}
+                  </div>
+                  <div className="mobile-card-bottom">
+                    <div className="mobile-card-meta">
+                      {d ? (
+                        <>
+                          <span className="mobile-card-price">
+                            <bdi dir="ltr">{formatPrice(d.price)}</bdi>
+                          </span>
+                          <span
+                            className={'mobile-card-change ' + (d.change == null ? '' : d.change >= 0 ? 'pos' : 'neg')}
+                          >
+                            <bdi dir="ltr">{formatChange(d.change)}</bdi>
+                          </span>
+                          {d.marketCap > 0 && (
+                            <span className="mobile-card-sub">
+                              <bdi dir="ltr">{fmt(d.marketCap)}</bdi>
+                            </span>
+                          )}
+                        </>
+                      ) : watchlistLoading ? (
+                        <>
+                          <span className="skel skel-num" />
+                          <span className="skel skel-num" />
+                        </>
+                      ) : (
+                        watchlistData && <span className="mobile-card-sub">מחיר אינו זמין</span>
+                      )}
+                    </div>
+                    <div className="mobile-card-actions">
+                      <div className="result-row-actions-inner">
+                        <ChartLink symbol={sym} />
+                        <AlertButton
+                          symbol={sym}
+                          price={d && d.price}
+                          alertLevels={alertLevels}
+                          promptCreateAlert={promptCreateAlert}
+                        />
+                        <button
+                          className="star-btn-remove"
+                          onClick={() => toggleWatchlistTicker(sym)}
+                          title="הסרה"
+                          aria-label={'הסרת ' + sym + ' מרשימת המעקב'}
+                        >
+                          {'\xd7'}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  {d && (
-                    <div className="mobile-result-card-quote">
-                      <div className="mobile-result-card-quote-item">
-                        <span className="mobile-result-card-label">מחיר</span>
-                        <span className="mobile-card-price">
-                          <bdi dir="ltr">{formatPrice(d.price)}</bdi>
-                        </span>
-                      </div>
-                      <div className="mobile-result-card-quote-item mobile-result-card-quote-item-end">
-                        <span className="mobile-result-card-label">שינוי</span>
-                        <span
-                          className={'mobile-card-change ' + (d.change == null ? '' : d.change >= 0 ? 'pos' : 'neg')}
-                        >
-                          <bdi dir="ltr">{formatChange(d.change)}</bdi>
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                  {!d && watchlistLoading && (
-                    <div className="mobile-card-mid">
-                      <span className="skel skel-num" />
-                      <span className="skel skel-num" />
-                    </div>
-                  )}
-                  {!d && !watchlistLoading && watchlistData && <div className="mobile-card-mid">מחיר אינו זמין</div>}
-                  {d && (
-                    <div className="mobile-result-card-grid">
-                      <div className="mobile-result-card-stat">
-                        <span className="mobile-result-card-label">יחס נפח</span>
-                        <RatioPill ratio={d.volumeRatio} />
-                      </div>
-                      <div className="mobile-result-card-stat">
-                        <span className="mobile-result-card-label">שווי שוק</span>
-                        <span className="mobile-result-card-value">{d.marketCap > 0 ? fmt(d.marketCap) : '—'}</span>
-                      </div>
-                      <div className="mobile-result-card-stat mobile-result-card-stat-wide">
-                        <span className="mobile-result-card-label">שם</span>
-                        <span className="mobile-result-card-sector-name">{d.name || '—'}</span>
-                      </div>
-                    </div>
-                  )}
                 </div>
               );
             })}

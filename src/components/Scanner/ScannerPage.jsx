@@ -11,7 +11,8 @@ import { VolumeHighlights } from '../shared/MarketHighlights';
 import { fmt, friendlyError, alertLevelLabel, formatPrice, formatRatio, formatChange } from '../../utils/format';
 import useSeo from '../../hooks/useSeo';
 import { sectorName } from '../../utils/marketCopy';
-import { shortCompanyName } from '../../utils/format';
+import StockCell from '../shared/StockCell';
+import VolumePill from '../shared/VolumePill';
 
 function EarlierMatch({ row }) {
   if (!row.previousMatch) return null;
@@ -356,57 +357,6 @@ export default function ScannerPage({
           </svg>
         </button>
       </div>
-    );
-  }
-
-  function stockCell(r) {
-    return (
-      <div className="stock-cell">
-        <img
-          className="ticker-logo"
-          src={'https://assets.parqet.com/logos/symbol/' + r.symbol + '?format=svg&size=32'}
-          alt=""
-          width={18}
-          height={18}
-          onError={(e) => {
-            e.target.style.display = 'none';
-          }}
-        />
-        <div className="stock-cell-text">
-          <span className="stock-cell-symbol" dir="ltr">
-            {r.symbol}
-          </span>
-          <span className="stock-cell-name" title={r.name}>
-            {shortCompanyName(r.name)}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  function ratioPill(r) {
-    if (r.rvol && r.rvol > 0) {
-      return (
-        <span className="vol-ratio-pill rvol-active">
-          <bdi dir="ltr">{formatRatio(r.rvol)}</bdi>
-        </span>
-      );
-    }
-    return (
-      <span
-        className={
-          'vol-hero' +
-          (r.volumeRatio >= 5
-            ? ' vol-extreme'
-            : r.volumeRatio >= 3
-              ? ' vol-high'
-              : r.volumeRatio >= 2
-                ? ' vol-moderate'
-                : '')
-        }
-      >
-        <bdi dir="ltr">{formatRatio(r.volumeRatio)}</bdi>
-      </span>
     );
   }
 
@@ -1028,7 +978,7 @@ export default function ScannerPage({
                   </div>
                 )}
                 <div className="table-wrap">
-                  <table className="results-table scanner-results-table">
+                  <table className="results-table scanner-results-table quiet-row-actions">
                     <thead>
                       <tr>
                         <TH
@@ -1094,7 +1044,7 @@ export default function ScannerPage({
                       {sorted.map((r) => (
                         <tr key={r.symbol}>
                           <td className="col-stock">
-                            {stockCell(r)}
+                            <StockCell symbol={r.symbol} name={r.name} />
                             <EarlierMatch row={r} />
                           </td>
                           <td className="col-mcap">
@@ -1106,7 +1056,9 @@ export default function ScannerPage({
                           <td className={r.change == null ? '' : r.change >= 0 ? 'col-pos' : 'col-neg'}>
                             <bdi dir="ltr">{formatChange(r.change)}</bdi>
                           </td>
-                          <td>{ratioPill(r)}</td>
+                          <td>
+                            <VolumePill value={r.rvol > 0 ? r.rvol : r.volumeRatio} />
+                          </td>
                           <td className="col-sector">{sectorName(r.sector)}</td>
                           <td className="result-row-actions">{rowActions(r)}</td>
                         </tr>
@@ -1122,8 +1074,10 @@ export default function ScannerPage({
                     return (
                       <div key={r.symbol} className={'mobile-card mobile-result-card ' + ratioClass}>
                         <div className="mobile-card-top">
-                          <div className="mobile-card-identity">{stockCell(r)}</div>
-                          {ratioPill(r)}
+                          <div className="mobile-card-identity">
+                            <StockCell symbol={r.symbol} name={r.name} />
+                          </div>
+                          <VolumePill value={r.rvol > 0 ? r.rvol : r.volumeRatio} />
                         </div>
                         <EarlierMatch row={r} />
                         <div className="mobile-card-bottom">

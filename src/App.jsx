@@ -34,7 +34,6 @@ const UpgradeModal = lazy(() => import('./components/shared/UpgradeModal'));
 const TrialEndedModal = lazy(() => import('./components/shared/TrialEndedModal'));
 const AlertThresholdModal = lazy(() => import('./components/shared/AlertThresholdModal'));
 const MoneyFlow = lazy(() => import('./components/MoneyFlow/MoneyFlow'));
-const ChartModal = lazy(() => import('./components/Chart/ChartModal'));
 const MAScannerPage = lazy(() => import('./components/MAScanner/MAScannerPage'));
 const FundamentalsPage = lazy(() => import('./components/Fundamentals/FundamentalsPage'));
 const AuthModal = lazy(() => import('./components/Auth/AuthModal'));
@@ -200,21 +199,6 @@ function App() {
     setFromCache(false);
     setCacheAge(0);
     setRestoredFromLastScan(false);
-  }
-
-  /* ── Chart modal state ── */
-  const [chartOpen, setChartOpen] = useState(false);
-  const [chartSymbol, setChartSym] = useState('');
-  const [chartName, setChartName] = useState('');
-
-  function openChart(symbol, name) {
-    setChartSym(symbol);
-    setChartName(name || symbol);
-    setChartOpen(true);
-  }
-
-  function closeChart() {
-    setChartOpen(false);
   }
 
   /* ── SSE — real-time background scan updates ── */
@@ -1385,7 +1369,6 @@ function App() {
                   sectorLimit={sectorLimit}
                   user={user}
                   getToken={getToken}
-                  openChart={openChart}
                   onUpgrade={() => openUpgradeModal()}
                   onSignIn={() => setShowAuthModal(true)}
                   onCreateAccount={() => openAuthModal('signup')}
@@ -1456,12 +1439,6 @@ function App() {
           pushError={pushError}
           onEnablePush={enablePush}
         />
-      )}
-
-      {chartOpen && (
-        <Suspense fallback={null}>
-          <ChartModal symbol={chartSymbol} name={chartName} onClose={closeChart} />
-        </Suspense>
       )}
 
       {liveAlert && (

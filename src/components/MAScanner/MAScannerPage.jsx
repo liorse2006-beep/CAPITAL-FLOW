@@ -7,6 +7,7 @@ import ScheduleScan from '../shared/ScheduleScan';
 import MobileResultSort from '../shared/MobileResultSort';
 import ShareScanResults from '../shared/ShareScanResults';
 import TermHint from '../shared/TermHint';
+import StockCell from '../shared/StockCell';
 import { MaHighlights } from '../shared/MarketHighlights';
 import { categoryQuota } from '../../utils/quota';
 import useSeo from '../../hooks/useSeo';
@@ -149,7 +150,7 @@ export default function MAScannerPage({
           width: 14,
           height: 14,
           fill: starred ? 'var(--accent)' : 'none',
-          stroke: starred ? 'var(--accent)' : 'var(--text-3)',
+          stroke: starred ? 'var(--accent)' : 'currentColor',
           strokeWidth: 2,
         },
         React.createElement('polygon', {
@@ -158,6 +159,17 @@ export default function MAScannerPage({
       )
     );
   };
+
+  // Star, TradingView and alert together at the row end, the same three
+  // actions in the same order as the volume scan results.
+  const rowActions = (r) =>
+    React.createElement(
+      'div',
+      { className: 'result-row-actions-inner' },
+      starBtn(r.symbol),
+      chartBtn(r.symbol),
+      alertBtn(r.symbol, r.price)
+    );
 
   const chartBtn = (symbol) =>
     React.createElement(
@@ -685,7 +697,7 @@ export default function MAScannerPage({
                   { className: 'empty', style: { padding: '32px 20px' } },
                   React.createElement('p', null, noResultsText)
                 )
-              : sorted.map((r, i) => {
+              : sorted.map((r) => {
                   const isAbove = r.direction === 'above';
                   const distanceValue = Number(r.maDistance);
                   const distAbs = Number.isFinite(distanceValue) ? Math.abs(distanceValue) : Infinity;
@@ -698,62 +710,34 @@ export default function MAScannerPage({
                       { className: 'mobile-card-top' },
                       React.createElement(
                         'div',
-                        {
-                          className: 'mobile-card-identity',
-                          style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
-                        },
-                        starBtn(r.symbol),
-                        React.createElement('span', { className: 'mobile-card-ticker' }, r.symbol),
-                        r.name && React.createElement('span', { className: 'mobile-card-name' }, r.name)
+                        { className: 'mobile-card-identity' },
+                        React.createElement(StockCell, { symbol: r.symbol, name: r.name })
                       ),
                       React.createElement(
-                        'div',
-                        {
-                          className: 'mobile-card-actions',
-                          style: { display: 'flex', alignItems: 'center', gap: 4, flex: '0 0 auto' },
-                        },
-                        chartBtn(r.symbol),
-                        alertBtn(r.symbol, r.price),
-                        React.createElement('span', { className: 'mobile-card-rank' }, '#' + (i + 1))
+                        'span',
+                        { className: 'ma-distance-cell', style: { color: distColor }, dir: 'ltr' },
+                        formatChange(r.maDistance)
                       )
                     ),
                     React.createElement(
                       'div',
-                      { className: 'mobile-result-card-quote' },
+                      { className: 'mobile-card-bottom' },
                       React.createElement(
                         'div',
-                        { className: 'mobile-result-card-quote-item' },
-                        React.createElement('span', { className: 'mobile-result-card-label' }, 'מחיר'),
+                        { className: 'mobile-card-meta' },
                         React.createElement(
                           'span',
                           { className: 'mobile-card-price', dir: 'ltr' },
                           formatPrice(r.price)
+                        ),
+                        React.createElement(
+                          'span',
+                          { className: 'mobile-card-sub' },
+                          resultAverage + ' ',
+                          React.createElement('bdi', { dir: 'ltr' }, formatPrice(r.maValue))
                         )
                       ),
-                      React.createElement(
-                        'div',
-                        { className: 'mobile-result-card-quote-item mobile-result-card-quote-item-end' },
-                        React.createElement('span', { className: 'mobile-result-card-label' }, 'מרחק'),
-                        React.createElement(
-                          'span',
-                          { className: 'mobile-card-change', style: { color: distColor }, dir: 'ltr' },
-                          formatChange(r.maDistance)
-                        )
-                      )
-                    ),
-                    React.createElement(
-                      'div',
-                      { className: 'mobile-result-card-grid ma-result-card-grid' },
-                      React.createElement(
-                        'div',
-                        { className: 'mobile-result-card-stat mobile-result-card-stat-wide' },
-                        React.createElement('span', { className: 'mobile-result-card-label' }, resultAverage),
-                        React.createElement(
-                          'span',
-                          { className: 'mobile-result-card-value', dir: 'ltr' },
-                          formatPrice(r.maValue)
-                        )
-                      )
+                      React.createElement('div', { className: 'mobile-card-actions' }, rowActions(r))
                     )
                   );
                 })
@@ -764,16 +748,14 @@ export default function MAScannerPage({
             { className: 'table-wrap' },
             React.createElement(
               'table',
-              { className: 'results-table ma-results-table' },
+              { className: 'results-table ma-results-table quiet-row-actions' },
               React.createElement(
                 'thead',
                 null,
                 React.createElement(
                   'tr',
                   null,
-                  React.createElement('th', { className: 'result-rank-col' }, '#'),
-                  React.createElement(TH, { label: 'סימול', field: 'symbol' }),
-                  React.createElement(TH, { label: 'שם', field: 'name' }),
+                  React.createElement(TH, { label: 'מניה', field: 'symbol' }),
                   React.createElement(TH, { label: 'מחיר', field: 'price' }),
                   React.createElement(TH, { label: resultAverage, field: 'maValue' }),
                   React.createElement(TH, { label: 'מרחק (%)', field: 'maDistance', hint: 'maDistance' }),
@@ -790,7 +772,7 @@ export default function MAScannerPage({
                       React.createElement(
                         'td',
                         {
-                          colSpan: 7,
+                          colSpan: 5,
                           style: {
                             textAlign: 'center',
                             padding: '32px',
@@ -802,7 +784,7 @@ export default function MAScannerPage({
                         noResultsText
                       )
                     )
-                  : sorted.map((r, i) => {
+                  : sorted.map((r) => {
                       const isAbove = r.direction === 'above';
                       const distanceValue = Number(r.maDistance);
                       const distAbs = Number.isFinite(distanceValue) ? Math.abs(distanceValue) : Infinity;
@@ -810,13 +792,11 @@ export default function MAScannerPage({
                       return React.createElement(
                         'tr',
                         { key: r.symbol, className: 'flow-row' },
-                        React.createElement('td', { className: 'col-rank' }, i + 1),
                         React.createElement(
                           'td',
-                          { className: 'col-ticker' },
-                          React.createElement('div', { className: 'ticker-cell' }, starBtn(r.symbol), r.symbol)
+                          { className: 'col-stock' },
+                          React.createElement(StockCell, { symbol: r.symbol, name: r.name })
                         ),
-                        React.createElement('td', { className: 'col-name' }, r.name || '—'),
                         React.createElement('td', { dir: 'ltr' }, formatPrice(r.price)),
                         React.createElement(
                           'td',
@@ -832,16 +812,7 @@ export default function MAScannerPage({
                             formatChange(r.maDistance)
                           )
                         ),
-                        React.createElement(
-                          'td',
-                          { className: 'result-row-actions' },
-                          React.createElement(
-                            'div',
-                            { className: 'result-row-actions-inner' },
-                            chartBtn(r.symbol),
-                            alertBtn(r.symbol, r.price)
-                          )
-                        )
+                        React.createElement('td', { className: 'result-row-actions' }, rowActions(r))
                       );
                     })
               )

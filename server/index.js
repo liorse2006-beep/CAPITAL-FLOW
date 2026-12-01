@@ -315,7 +315,6 @@ app.use('/api/scan', scanLimiter); // throttle the expensive volume scan
 app.use('/api', require('./routes/scan'));
 app.use('/api', require('./routes/sectors'));
 app.use('/api', require('./routes/highlights').router);
-app.use('/api', require('./routes/chart'));
 app.use('/api', require('./routes/watchlist'));
 app.use('/api', require('./routes/watchlistAlerts'));
 app.use('/api', require('./routes/notifications'));

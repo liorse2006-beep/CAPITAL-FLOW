@@ -51,7 +51,6 @@ function baseProps(overrides = {}) {
     promptCreateAlert: vi.fn(),
     isInWatchlist: vi.fn(() => false),
     toggleWatchlistTicker: vi.fn(),
-    openChart: vi.fn(),
     scanMeta: null,
     maxFreeSectors: 2,
     maxPremiumSectors: 5,
