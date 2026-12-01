@@ -160,7 +160,11 @@ function withDerived(f, sheet) {
         : null;
   return {
     revenue: f.revenue,
-    eps: f.eps,
+    // Diluted EPS is computed from the same filing's net income and diluted
+    // share count: some filings reach Finnhub with EPS rounded to a whole
+    // dollar (Coca-Cola's 2.46 arrives as 2). The reported figure is only a
+    // fallback when either input is missing.
+    eps: f.netIncome != null && f.dilutedShares ? f.netIncome / f.dilutedShares : f.eps,
     grossMargin: ratio(gross, f.revenue),
     operatingMargin: ratio(f.operatingIncome, f.revenue),
     netMargin: ratio(f.netIncome, f.revenue),
@@ -216,8 +220,9 @@ function buildPeriods(annual, quarterly, metric) {
       const yearFiling = years.find((f) => f.year === fiscalYear);
       const q3 = quarters.find((f) => f.year === fiscalYear && f.quarter === 3);
       if (!yearFiling || !q3) return null;
-      const values = withDerived(subtract(flows(yearFiling), flows(q3)), balanceSheet(yearFiling));
-      values.dilutedShares = flows(yearFiling).dilutedShares;
+      const fourth = subtract(flows(yearFiling), flows(q3));
+      fourth.dilutedShares = flows(yearFiling).dilutedShares;
+      const values = withDerived(fourth, balanceSheet(yearFiling));
       values.roic = seriesValue(series.quarterly && series.quarterly.roic, dateOnly(yearFiling.endDate));
       return {
         label: 'Q4 FY' + fiscalYear,

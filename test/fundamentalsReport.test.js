@@ -163,3 +163,17 @@ test('the business line is the first sentence of the company description', () =>
   assert.equal(firstSentence(''), null);
   assert.equal(median([3, 1, 2]), 2);
 });
+
+test('diluted EPS is computed from net income and diluted shares, not a rounded reported figure', () => {
+  const rounded = annual.map((filing) => ({
+    ...filing,
+    report: {
+      ...filing.report,
+      ic: filing.report.ic.map((line) =>
+        line.concept === 'us-gaap_EarningsPerShareDiluted' ? { ...line, value: Math.round(line.value) } : line
+      ),
+    },
+  }));
+  const report = buildReport({ annual: rounded, quarterly });
+  assert.deepEqual(row(report, 'eps').years, [1, 1.2, 1.5], 'not the rounded 10 / 1 / 2 the filing carried');
+});
