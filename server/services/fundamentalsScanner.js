@@ -48,6 +48,23 @@ function numericValue(value) {
 // Returns null only when Yahoo genuinely has no such data for this symbol
 // (a real, successful response with empty fields) — throws are left to the
 // caller, which is what distinguishes "not reported" from "couldn't check".
+// The provider keeps returning the last report date until the next one is
+// announced, so only a date from today onward counts as the next report.
+function nextUpcomingDate(dates) {
+  if (!Array.isArray(dates)) return null;
+  var today = new Date().toISOString().slice(0, 10);
+  var upcoming = dates
+    .map(function (d) {
+      var t = new Date(d);
+      return Number.isNaN(t.getTime()) ? null : t.toISOString().slice(0, 10);
+    })
+    .filter(function (d) {
+      return d && d >= today;
+    })
+    .sort();
+  return upcoming.length ? upcoming[0] : null;
+}
+
 async function fetchKeyStatsAndEarnings(symbol) {
   var summary = await yahooFinance.quoteSummary(symbol, { modules: ['defaultKeyStatistics', 'calendarEvents'] });
   var stats = summary.defaultKeyStatistics || {};
@@ -57,7 +74,7 @@ async function fetchKeyStatsAndEarnings(symbol) {
     shortPercent: numericValue(stats.shortPercentOfFloat),
     forwardPE: numericValue(stats.forwardPE),
     pegRatio: numericValue(stats.pegRatio),
-    nextEarningsDate: dates && dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : null,
+    nextEarningsDate: nextUpcomingDate(dates),
   };
 }
 

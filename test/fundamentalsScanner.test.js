@@ -90,7 +90,7 @@ test('scanFundamentals reads float and short interest from quoteSummary (default
         forwardPE: 24.8,
         pegRatio: 1.6,
       },
-      calendarEvents: { earnings: { earningsDate: ['2026-11-05T00:00:00.000Z'] } },
+      calendarEvents: { earnings: { earningsDate: ['2099-02-25T00:00:00.000Z'] } },
     })
   );
 
@@ -104,10 +104,21 @@ test('scanFundamentals reads float and short interest from quoteSummary (default
   assert.strictEqual(r.pegRatio, 1.6);
   assert.strictEqual(r.debtToEquity, 1.45);
   assert.strictEqual(r.revenueGrowth5Y, 8.9);
-  assert.strictEqual(r.nextEarningsDate, '2026-11-05');
+  assert.strictEqual(r.nextEarningsDate, '2099-02-25');
   Object.entries(r.unverified).forEach(([key, value]) => {
     assert.strictEqual(value, false, `${key} loaded successfully`);
   });
+});
+
+test('scanFundamentals does not show a report date that has already passed', async (t) => {
+  t.mock.method(quoteCache, 'getQuotes', async () => quotesMapFor([['PAST', 5e9]]));
+  t.mock.method(finnhub, 'fetchFinnhubMetric', async () => ({}));
+  t.mock.method(yahoo, 'quoteSummary', async () =>
+    keyStats({ defaultKeyStatistics: {}, calendarEvents: { earnings: { earningsDate: ['2020-01-30T00:00:00.000Z'] } } })
+  );
+
+  const { results } = await scanFundamentals(['PAST']);
+  assert.strictEqual(results[0].nextEarningsDate, null);
 });
 
 test('scanFundamentals never fabricates a value Finnhub/Yahoo did not report', async (t) => {

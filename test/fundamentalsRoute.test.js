@@ -147,7 +147,7 @@ test('GET /api/fundamentals returns a real result for a Premium user looking up 
   }));
   t.mock.method(yahoo, 'quoteSummary', async () => ({
     defaultKeyStatistics: { forwardPE: 24.8, pegRatio: 1.6 },
-    calendarEvents: { earnings: { earningsDate: ['2026-11-05T00:00:00.000Z'] } },
+    calendarEvents: { earnings: { earningsDate: ['2099-02-25T00:00:00.000Z'] } },
   }));
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/fundamentals?symbol=aapl`, { headers });
@@ -157,7 +157,7 @@ test('GET /api/fundamentals returns a real result for a Premium user looking up 
     assert.strictEqual(body.result.peRatio, 31.2);
     assert.strictEqual(body.result.forwardPE, 24.8);
     assert.strictEqual(body.result.pegRatio, 1.6);
-    assert.strictEqual(body.result.nextEarningsDate, '2026-11-05');
+    assert.strictEqual(body.result.nextEarningsDate, '2099-02-25');
   } finally {
     server.close();
   }
