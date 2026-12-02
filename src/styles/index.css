@@ -2021,7 +2021,9 @@ button.topbar-premium-badge:hover {
   width: 100%;
   background: transparent;
   border: none;
-  padding: 7px 10px 7px 32px;
+  /* Room for the search icon, which sits at the start (right) edge. */
+  padding-block: 7px;
+  padding-inline: 34px 12px;
   color: var(--text-0);
   font-size: 12px;
   font-family: var(--mono);
