@@ -15693,10 +15693,12 @@ html.a11y-highlight-links a {
 .results-table td {
   text-align: center;
 }
-.results-table :is(th, td):is(.col-rank, .result-rank-col, .col-ticker, .col-name),
-.scanner-results-table :is(th, td):nth-child(-n + 3),
-.ma-results-table :is(th, td):nth-child(-n + 3) {
-  text-align: start;
+/* Only the identity column (the stock cell: symbol over company name) sits
+   at the start. Every other column, price included, is centered so its
+   value stays under its header. */
+.results-table :is(th, td):is(.col-rank, .result-rank-col, .col-ticker, .col-name, .col-stock),
+.results-table:is(.scanner-results-table, .ma-results-table, .watchlist-results-table) :is(th, td):first-child {
+  text-align: right;
 }
 .results-table td > :is(div, span):not(.ticker-cell) {
   margin-inline: auto;
@@ -15709,9 +15711,7 @@ html.a11y-highlight-links a {
 }
 /* English company names resolve their own direction (punctuation), so pin
    the name column to the right edge explicitly, under its Hebrew header. */
-.results-table :is(th, td).col-name,
-.scanner-results-table :is(th, td):nth-child(3),
-.ma-results-table :is(th, td):nth-child(3) {
+.results-table :is(th, td).col-name {
   text-align: right;
 }
 
