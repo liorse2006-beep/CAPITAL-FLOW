@@ -9,20 +9,16 @@ const RVOL_FROM_ET_MINUTES = 10 * 60;
 const { buildFinancialProvenance, CAPITAL_FLOW_SOURCES } = require('./financialProvenance');
 
 // ── Slow-data caches ─────────────────────────────────────────────────────────
-// Finnhub metric (52wk range, 10d avg vol, market cap) and the 7-day sparkline
-// are both daily-update data — they cannot change minute-to-minute. Sector
-// never changes. Caching these cuts Phase-2 API calls by ~75% on repeated
-// scans without sacrificing accuracy. FMP is authoritative for a verified
-// FMP quote row; Finnhub is only eligible to fill live quote fields when the
-// baseline row came from a fallback provider.
-const METRIC_TTL_MS = 24 * 60 * 60 * 1000; // 24 h — Finnhub metric
-const SPARK_TTL_MS = 24 * 60 * 60 * 1000; // 24 h — sparkline closes
+// Sector never changes, so it is cached for a week. Matches used to fetch a
+// Finnhub metric (52-week range) and a 7-day sparkline as well, but no screen,
+// PDF or share link shows either, and on a broad scan those two calls per
+// match were close to half the scan's time. FMP is authoritative for a
+// verified FMP quote row; Finnhub is only eligible to fill live quote fields
+// when the baseline row came from a fallback provider.
 const SECTOR_TTL_MS = 7 * 24 * 60 * 60 * 1000; //  7 d — sector string
 const METRIC_RECOVERY_CONCURRENCY = 4;
 const MAX_METRIC_RECOVERY_SYMBOLS = 25;
 
-const metricCache = new Map(); // symbol → { data, fetchedAt }
-const sparkCache = new Map(); // symbol → { data, fetchedAt }
 const sectorCache = new Map(); // symbol → { data, fetchedAt }
 // Keep the enrichment fan-out bounded. A broad scan can produce many matches;
 // starting four provider calls for every match at once creates an avoidable
@@ -69,9 +65,27 @@ function sleep(ms) {
   });
 }
 
+// The daily stock-page snapshot already holds every universe symbol's
+// sector, so a scan reads it from there and only asks Yahoo for a symbol the
+// snapshot does not cover.
+async function snapshotSector(symbol) {
+  try {
+    const { getSnapshots } = require('../stocks/store');
+    const snapshot = (await getSnapshots()).get(symbol);
+    return snapshot && snapshot.sector ? snapshot.sector : null;
+  } catch {
+    return null;
+  }
+}
+
 async function enrichSector(symbol) {
   const cached = slowGet(sectorCache, symbol, SECTOR_TTL_MS);
   if (cached !== null) return cached;
+  const known = await snapshotSector(symbol);
+  if (known) {
+    slowSet(sectorCache, symbol, known);
+    return known;
+  }
   try {
     var summary = await yahooFinance.quoteSummary(symbol, {
       modules: ['assetProfile'],
@@ -319,46 +333,9 @@ async function scanTickers(tickers, options) {
     try {
       var fQuotePromise = r.quoteProvider === 'FMP' ? Promise.resolve(null) : finnhub.fetchFinnhubQuote(r.symbol);
 
-      // Slow data — resolve from cache or fetch once per day
-      var cachedMetric = slowGet(metricCache, r.symbol, METRIC_TTL_MS);
-      var metricPromise =
-        cachedMetric !== null
-          ? Promise.resolve(cachedMetric)
-          : finnhub.fetchFinnhubMetric(r.symbol).then(function (m) {
-              if (m) slowSet(metricCache, r.symbol, m);
-              return m;
-            });
-
-      var cachedSpark = slowGet(sparkCache, r.symbol, SPARK_TTL_MS);
-      var sparkPromise =
-        cachedSpark !== null
-          ? Promise.resolve(cachedSpark)
-          : yahooFinance
-              .chart(r.symbol, {
-                period1: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000),
-                interval: '1d',
-              })
-              .then(function (chart) {
-                var closes = (chart && chart.quotes ? chart.quotes : [])
-                  .filter(function (d) {
-                    return d.close != null;
-                  })
-                  .sort(function (a, b) {
-                    return new Date(a.date) - new Date(b.date);
-                  })
-                  .slice(-7)
-                  .map(function (d) {
-                    return d.close;
-                  });
-                slowSet(sparkCache, r.symbol, closes);
-                return closes;
-              });
-
-      var resolved = await Promise.all([fQuotePromise, metricPromise, sparkPromise, enrichSector(r.symbol)]);
+      var resolved = await Promise.all([fQuotePromise, enrichSector(r.symbol)]);
       var fQuote = resolved[0];
-      var fMetric = resolved[1];
-      var sparkline = resolved[2];
-      var sector = resolved[3];
+      var sector = resolved[1];
 
       if (
         fQuote &&
@@ -391,15 +368,6 @@ async function scanTickers(tickers, options) {
         }
       }
 
-      if (fMetric) {
-        if (fMetric.weekHigh52 > 0) r.fiftyTwoWeekHigh = fMetric.weekHigh52;
-        if (fMetric.weekLow52 > 0) r.fiftyTwoWeekLow = fMetric.weekLow52;
-        // Phase 1 already verified market cap and the matching volume
-        // baseline. Optional metrics must not replace those required inputs
-        // with a differently defined/undated average or change a valid hit.
-      }
-
-      r.sparkline = Array.isArray(sparkline) ? sparkline : [];
       r.sector = sector;
     } catch (e) {
       r.sector = 'N/A';

@@ -100,8 +100,8 @@ const CAPITAL_FLOW_SOURCES = [
   },
   {
     provider: 'Yahoo Finance',
-    role: 'historical enrichment',
-    fields: ['sparkline', 'sector'],
+    role: 'sector, when the daily snapshot does not have it',
+    fields: ['sector'],
   },
 ];
 

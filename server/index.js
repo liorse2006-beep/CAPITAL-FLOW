@@ -402,6 +402,10 @@ if (isSingletonWorker()) {
       startScheduledBackup();
       startStatusMonitor();
       require('./stocks/snapshot').startStockSnapshots();
+      // Scans answer from memory instead of fetching hundreds of charts or
+      // filings for the first customer after every deploy.
+      require('./services/maScanner').startCloseWarmer(require('../tickers').ALL_TICKERS);
+      require('./services/fundamentalsReport').startReportWarmer();
     })
     .catch((err) => {
       console.error('[startup] Background services were not started:', safeErrorSummary(err));

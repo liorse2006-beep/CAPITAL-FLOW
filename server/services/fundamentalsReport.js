@@ -557,8 +557,8 @@ function limiter(max) {
 // Each input is fetched on its own: one failing source leaves only its part
 // of the page empty and marks the answer as incomplete, never the whole page.
 // An incomplete report is not cached, so a retry reaches the sources again.
-async function loadFundamentalsReport(symbol, { finnhub, yahoo, now } = {}) {
-  const hit = reportCache.get(symbol);
+async function loadFundamentalsReport(symbol, { finnhub, yahoo, now, force = false } = {}) {
+  const hit = force ? null : reportCache.get(symbol);
   if (hit) return hit;
   finnhub = finnhub || require('./finnhub');
   yahoo = yahoo || require('./yahoo');
@@ -638,8 +638,42 @@ async function loadFundamentalsReport(symbol, { finnhub, yahoo, now } = {}) {
   return result;
 }
 
+// The six symbols on the page's quick-pick buttons are prepared in the
+// background shortly after start and refreshed twice a day, so the most
+// clicked lookups open at once instead of after ~10 s of filings.
+const QUICK_PICKS = ['NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META'];
+const WARM_START_DELAY_MS = 4 * 60 * 1000;
+const WARM_EVERY_MS = 12 * 60 * 60 * 1000;
+
+async function warmReports(symbols = QUICK_PICKS) {
+  let ready = 0;
+  for (const symbol of symbols) {
+    try {
+      const r = await loadFundamentalsReport(symbol, { force: true });
+      if (!r.failed.length) ready++;
+    } catch {
+      // A failed warm-up just leaves that symbol to load on demand.
+    }
+  }
+  return ready;
+}
+
+function startReportWarmer() {
+  const run = () =>
+    warmReports()
+      .then((ready) => console.log('[fundamentals-warm] ' + ready + '/' + QUICK_PICKS.length + ' reports ready'))
+      .catch(() => {});
+  const first = setTimeout(run, WARM_START_DELAY_MS);
+  const every = setInterval(run, WARM_EVERY_MS);
+  first.unref?.();
+  every.unref?.();
+}
+
 module.exports = {
   loadFundamentalsReport,
+  warmReports,
+  startReportWarmer,
+  QUICK_PICKS,
   buildReport,
   buildPeriods,
   conceptValue,

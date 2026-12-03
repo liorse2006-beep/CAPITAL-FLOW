@@ -274,4 +274,76 @@ async function scanMA(tickers, { ma, distance, interval, direction = 'all', onPr
   };
 }
 
-module.exports = { scanMA };
+// ── Warm history ─────────────────────────────────────────────────────────
+// A cold MA scan fetches one chart per symbol (about 500 requests, ~30 s),
+// and every deploy empties the in-memory cache, so the first customer after
+// a release always waited. The server now fetches the history itself in the
+// background: shortly after start and then every hour, refreshing only the
+// entries that are missing or older than REFRESH_AFTER_MS. Each chart is
+// fetched with the window the largest supported MA needs, so one entry
+// serves SMA 9, 20, 50 and 150 alike. Requests go in small, spaced batches
+// so a warm-up never crowds out a customer's own scan.
+const WARM_MAX_MA = 150;
+const WARM_INTERVALS = ['1d', '1wk'];
+const WARM_BATCH_SIZE = 10;
+const WARM_BATCH_DELAY_MS = 400;
+const WARM_START_DELAY_MS = 2 * 60 * 1000;
+const WARM_EVERY_MS = 60 * 60 * 1000;
+const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
+let warming = false;
+
+function needsWarm(symbol, interval, now) {
+  const e = closesCache.get(symbol + '|' + interval);
+  return !e || now - e.fetchedAt >= REFRESH_AFTER_MS || e.closes.length < WARM_MAX_MA + CROSS_LOOKBACK_BARS + 1;
+}
+
+async function warmCloses(symbols, { intervals = WARM_INTERVALS, now = Date.now } = {}) {
+  if (warming) return { fetched: 0, failed: 0, skipped: true };
+  warming = true;
+  let fetched = 0;
+  let failed = 0;
+  try {
+    for (const interval of intervals) {
+      const todo = symbols.filter((symbol) => needsWarm(symbol, interval, now()));
+      const lb = lookbackMs(WARM_MAX_MA, interval);
+      for (let i = 0; i < todo.length; i += WARM_BATCH_SIZE) {
+        await Promise.all(
+          todo.slice(i, i + WARM_BATCH_SIZE).map(async (symbol) => {
+            try {
+              const chart = await yahooFinance.chart(symbol, { period1: new Date(now() - lb), interval });
+              const closes = (chart?.quotes || [])
+                .filter((x) => x?.close != null && Number.isFinite(Number(x.close)))
+                .sort((a, b) => new Date(a.date) - new Date(b.date))
+                .map((x) => Number(x.close));
+              if (closes.length) {
+                setCachedCloses(symbol, interval, closes);
+                fetched++;
+              }
+            } catch {
+              failed++;
+            }
+          })
+        );
+        if (i + WARM_BATCH_SIZE < todo.length) await sleep(WARM_BATCH_DELAY_MS);
+      }
+    }
+  } finally {
+    warming = false;
+  }
+  return { fetched, failed, skipped: false };
+}
+
+function startCloseWarmer(symbols) {
+  const run = () =>
+    warmCloses(symbols)
+      .then((r) => {
+        if (!r.skipped) console.log('[ma-warm] history ready: ' + r.fetched + ' fetched, ' + r.failed + ' failed');
+      })
+      .catch(() => {});
+  const first = setTimeout(run, WARM_START_DELAY_MS);
+  const every = setInterval(run, WARM_EVERY_MS);
+  first.unref?.();
+  every.unref?.();
+}
+
+module.exports = { scanMA, warmCloses, startCloseWarmer };
