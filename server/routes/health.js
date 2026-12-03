@@ -61,6 +61,8 @@ function sendLiveness(req, res) {
     status: 'ok',
     releaseCommit: RELEASE_COMMIT,
     timestamp: new Date().toISOString(),
+    // Background warm-up of MA history: counts and times only, no market data.
+    maHistory: require('../services/maScanner').closesWarmStatus(),
   });
 }
 router.get('/health', sendLiveness);

@@ -291,6 +291,19 @@ const WARM_START_DELAY_MS = 2 * 60 * 1000;
 const WARM_EVERY_MS = 60 * 60 * 1000;
 const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 let warming = false;
+// Last warm-up, for the public health check: when it ran, how long it took
+// and how much history is in memory now.
+const warmStatus = { lastStartedAt: null, lastFinishedAt: null, lastDurationMs: null, fetched: 0, failed: 0 };
+
+function closesWarmStatus() {
+  let daily = 0;
+  let weekly = 0;
+  for (const key of closesCache.keys()) {
+    if (key.endsWith('|1d')) daily++;
+    else if (key.endsWith('|1wk')) weekly++;
+  }
+  return { ...warmStatus, running: warming, cachedDaily: daily, cachedWeekly: weekly };
+}
 
 function needsWarm(symbol, interval, now) {
   const e = closesCache.get(symbol + '|' + interval);
@@ -300,6 +313,8 @@ function needsWarm(symbol, interval, now) {
 async function warmCloses(symbols, { intervals = WARM_INTERVALS, now = Date.now } = {}) {
   if (warming) return { fetched: 0, failed: 0, skipped: true };
   warming = true;
+  const startedAt = Date.now();
+  warmStatus.lastStartedAt = new Date(startedAt).toISOString();
   let fetched = 0;
   let failed = 0;
   try {
@@ -329,6 +344,10 @@ async function warmCloses(symbols, { intervals = WARM_INTERVALS, now = Date.now 
     }
   } finally {
     warming = false;
+    warmStatus.lastFinishedAt = new Date().toISOString();
+    warmStatus.lastDurationMs = Date.now() - startedAt;
+    warmStatus.fetched = fetched;
+    warmStatus.failed = failed;
   }
   return { fetched, failed, skipped: false };
 }
@@ -346,4 +365,4 @@ function startCloseWarmer(symbols) {
   every.unref?.();
 }
 
-module.exports = { scanMA, warmCloses, startCloseWarmer };
+module.exports = { scanMA, warmCloses, startCloseWarmer, closesWarmStatus };
