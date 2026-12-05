@@ -392,7 +392,9 @@ export default function ScannerPage({
                 </div>
               </div>
               <div className="radar-stat">סורקים את השוק...</div>
-              <div className="radar-stat accent">{progress.found + ' volume spike'}</div>
+              <div className="radar-stat accent">
+                {progress.found === 1 ? 'נמצאה מניה אחת עם נפח חריג' : 'נמצאו ' + progress.found + ' מניות עם נפח חריג'}
+              </div>
             </div>
           </div>
 
