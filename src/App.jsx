@@ -1459,7 +1459,7 @@ function App() {
             </svg>
           </span>
           <div className="live-alert-body">
-            <span className="live-alert-kicker">LIVE ALERT</span>
+            <span className="live-alert-kicker">התראה חיה</span>
             <strong>{liveAlert.title}</strong>
             <span>{liveAlert.body}</span>
           </div>

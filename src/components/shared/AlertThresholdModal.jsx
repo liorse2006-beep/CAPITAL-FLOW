@@ -178,7 +178,7 @@ export default function AlertThresholdModal({
         <div className="alert-modal-header">
           <span className="alert-modal-dot" />
           <h2 className="alert-modal-title">
-            התראה · <bdi dir="ltr">{symbol}</bdi>
+            התראה על <bdi dir="ltr">{symbol}</bdi>
           </h2>
         </div>
 
@@ -205,7 +205,7 @@ export default function AlertThresholdModal({
         ) : (
           <form onSubmit={submit}>
             <button type="button" className="alert-modal-back" onClick={() => setStep('type')}>
-              חזרה לבחירת סוג ההתראה
+              <span aria-hidden="true">→</span> חזרה לבחירת סוג ההתראה
             </button>
 
             {step === 'volume' ? (
@@ -218,13 +218,6 @@ export default function AlertThresholdModal({
                   יעבור את סף ה־<bdi dir="ltr">RVOL</bdi> שאקבע.
                 </p>
 
-                <div className="alert-readout">
-                  <div className="alert-readout-val" dir="ltr">
-                    {(trimmed === '' ? '—' : parseFloat(trimmed) || '—') + '×'}
-                  </div>
-                  <div className="alert-readout-lbl">סף נפח יחסי</div>
-                </div>
-
                 <p className="alert-modal-sublabel">בחרו סף מהיר</p>
                 <div className="alert-preset-row">
                   {PRESETS.map((v) => (
@@ -234,7 +227,9 @@ export default function AlertThresholdModal({
                       className={'alert-preset-btn' + (parseFloat(value) === v ? ' active' : '')}
                       onClick={() => pickPreset(v)}
                     >
-                      {v}×
+                      <bdi className="alert-ltr" dir="ltr">
+                        {v}×
+                      </bdi>
                     </button>
                   ))}
                 </div>
@@ -245,7 +240,7 @@ export default function AlertThresholdModal({
                 <div className="alert-input-wrap" dir="ltr">
                   <input
                     id="alert-threshold-input"
-                    className="auth-input alert-number-input"
+                    className="auth-input alert-number-input alert-number-input--wide-unit"
                     type="number"
                     step="0.5"
                     min="0.5"
@@ -255,10 +250,16 @@ export default function AlertThresholdModal({
                     onChange={(e) => setValue(e.target.value)}
                     style={{ textAlign: 'center' }}
                   />
-                  <span className="alert-input-suffix" dir="ltr">
-                    × RVOL
+                  <span className="alert-input-suffix alert-input-suffix--hebrew" dir="rtl">
+                    × מהממוצע
                   </span>
                 </div>
+                {parseFloat(trimmed) > 0 && (
+                  <p className="alert-modal-summary">
+                    תתקבל התראה כשהנפח של <bdi dir="ltr">{symbol}</bdi> יגיע לפי{' '}
+                    <bdi dir="ltr">{parseFloat(trimmed)}</bdi> מהנפח הממוצע.
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -269,13 +270,6 @@ export default function AlertThresholdModal({
                   </bdi>{' '}
                   יחצה את מחיר היעד שאקבע.
                 </p>
-
-                <div className="alert-readout">
-                  <div className="alert-readout-val" dir="ltr">
-                    {trimmed === '' ? '—' : '$' + (parseFloat(trimmed) || '—')}
-                  </div>
-                  <div className="alert-readout-lbl">מחיר יעד</div>
-                </div>
 
                 {formatPrice(currentPrice) !== '—' && (
                   <p className="alert-modal-current-price">
@@ -303,6 +297,13 @@ export default function AlertThresholdModal({
                     $
                   </span>
                 </div>
+                {parseFloat(trimmed) > 0 && currentPrice > 0 && (
+                  <p className="alert-modal-summary">
+                    תתקבל התראה כשהמחיר של <bdi dir="ltr">{symbol}</bdi>{' '}
+                    {currentPrice >= parseFloat(trimmed) ? 'ירד אל' : 'יעלה אל'}{' '}
+                    <bdi dir="ltr">{formatPrice(parseFloat(trimmed))}</bdi>.
+                  </p>
+                )}
               </>
             )}
 
