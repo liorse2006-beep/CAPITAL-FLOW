@@ -60,12 +60,7 @@ test('three actual local scan/persistence cycles preserve outage, partial and re
     const saved = await notifications.getNotificationDetail(userId, notificationId);
     assert.equal(saved.dataStatus, expected);
     assert.equal((saved.results || []).length, result.results.length);
-    assert.equal(
-      saved.body,
-      result.results.length
-        ? 'פתח את האפליקציה כדי לראות.'
-        : 'הפעם לא הצלחנו לאמת אות בשוק.'
-    );
+    assert.equal(saved.body, result.results.length ? 'פתח את האפליקציה כדי לראות.' : 'הפעם לא הצלחנו לאמת אות בשוק.');
     assert.equal(await notifications.getNotificationDetail(userId + 100000, notificationId), undefined);
     report.push({
       cycle: report.length + 1,
