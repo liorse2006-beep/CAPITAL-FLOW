@@ -73,7 +73,7 @@ test('scheduled Hot Sectors shares the sector engine, saves the exact run and de
     .prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 1')
     .get(first.id);
   assert.equal(stored.scan_type, 'sectorMoving');
-  assert.equal(stored.body, 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.');
+  assert.equal(stored.body, 'פתח את האפליקציה כדי לראות.');
   assert.equal(stored.data_status, 'partial');
   assert.equal(stored.data_as_of, sector.dataAsOf);
   assert.deepEqual(JSON.parse(stored.results_json), [sector]);

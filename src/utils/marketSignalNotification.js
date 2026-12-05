@@ -1,6 +1,6 @@
 export const MARKET_SIGNAL_NOTIFICATION = Object.freeze({
   title: 'זוהה אות בשוק',
-  body: 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.',
+  body: 'פתח את האפליקציה כדי לראות.',
 });
 
 export const UNVERIFIED_SIGNAL_NOTIFICATION = Object.freeze({

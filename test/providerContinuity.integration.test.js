@@ -63,7 +63,7 @@ test('three actual local scan/persistence cycles preserve outage, partial and re
     assert.equal(
       saved.body,
       result.results.length
-        ? 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.'
+        ? 'פתח את האפליקציה כדי לראות.'
         : 'הפעם לא הצלחנו לאמת אות בשוק.'
     );
     assert.equal(await notifications.getNotificationDetail(userId + 100000, notificationId), undefined);

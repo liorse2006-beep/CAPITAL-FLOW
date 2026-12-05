@@ -35,7 +35,7 @@ describe('ScheduledScanResultsModal', () => {
       expect(screen.getByText('1.80x')).toBeInTheDocument();
       expect(screen.getByText('2.10x')).toBeInTheDocument();
       expect(screen.queryByText('שווי שוק')).not.toBeInTheDocument();
-      expect(screen.getByText('זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.')).toBeInTheDocument();
+      expect(screen.getByText('פתח את האפליקציה כדי לראות.')).toBeInTheDocument();
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       fetchSpy.mockRestore();
@@ -227,7 +227,7 @@ describe('ScheduledScanResultsModal', () => {
       />
     );
     expect(screen.getByText('ONE')).toBeInTheDocument();
-    expect(screen.getByText('זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.')).toBeInTheDocument();
+    expect(screen.getByText('פתח את האפליקציה כדי לראות.')).toBeInTheDocument();
     expect(screen.getByText('מוצגות התוצאות הזמינות. חלק מנתוני השוק לא היו זמינים.')).toBeInTheDocument();
     expect(screen.getByText(/נתוני שוק נכון ל-/)).toBeInTheDocument();
     expect(screen.queryByText(/couldn't verify/)).not.toBeInTheDocument();

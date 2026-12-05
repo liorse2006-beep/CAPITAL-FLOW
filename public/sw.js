@@ -69,21 +69,25 @@ self.addEventListener('push', function (event) {
     data = event.data.json();
   } catch (e) {
     data = {
-      title: 'Market Signal Detected',
-      body: event.data ? event.data.text() : 'Open the app to review the signal.',
+      title: 'זוהה אות בשוק',
+      body: event.data ? event.data.text() : 'פתח את האפליקציה כדי לראות.',
     };
   }
 
-  var title = data.title || 'Market Signal Detected';
+  // Hebrew copy: the notification is laid out right to left, and any
+  // fallback text is Hebrew too, like the rest of the app.
+  var title = data.title || 'זוהה אות בשוק';
   var options = {
-    body: data.body || 'Open the app to review the signal.',
+    body: data.body || 'פתח את האפליקציה כדי לראות.',
+    dir: 'rtl',
+    lang: 'he',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     tag: data.tag || 'volume-alert',
     renotify: true,
     requireInteraction: false,
     vibrate: [100, 50, 100],
-    actions: [{ action: 'open', title: 'Open App' }],
+    actions: [{ action: 'open', title: 'פתיחה' }],
     data: {
       url: (data.data && data.data.url) || '/',
     },

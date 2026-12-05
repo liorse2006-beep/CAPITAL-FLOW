@@ -96,7 +96,7 @@ test('scheduled Capital Flow uses the visible default volume threshold and not a
   const notification = await db
     .prepare('SELECT body, results_json FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 1')
     .get(userId);
-  assert.strictEqual(notification.body, 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.');
+  assert.strictEqual(notification.body, 'פתח את האפליקציה כדי לראות.');
   assert.deepStrictEqual(JSON.parse(notification.results_json), [row]);
 });
 
@@ -189,7 +189,7 @@ test('a scheduled scan persists an in-app notification, so it is visible even wi
   // many results the run found, not an alert about one specific ticker.
   assert.strictEqual(notif.symbol, null);
   assert.strictEqual(notif.title, 'זוהה אות בשוק');
-  assert.strictEqual(notif.body, 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.');
+  assert.strictEqual(notif.body, 'פתח את האפליקציה כדי לראות.');
 
   // The notification must carry the scan's own results and type, so tapping
   // it can show exactly what that run found — not just "something happened".
@@ -328,7 +328,7 @@ test('a partial scan with returned rows sends the concise signal notification', 
   assert.strictEqual(pushMock.mock.callCount(), 1);
   const stored = await db.prepare('SELECT title, body, results_json FROM notifications WHERE id = ?').get(notif.id);
   assert.strictEqual(stored.title, 'זוהה אות בשוק');
-  assert.strictEqual(stored.body, 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.');
+  assert.strictEqual(stored.body, 'פתח את האפליקציה כדי לראות.');
   assert.doesNotMatch(stored.title, /Partial data/i);
   assert.deepStrictEqual(JSON.parse(stored.results_json), [
     { symbol: 'AAPL', volumeRatio: 3.2, quoteDataStatus: 'complete' },
@@ -360,7 +360,7 @@ test('a partial scan with any returned row sends the normal signal notification'
     .get(userId);
   assert.ok(notif);
   assert.strictEqual(notif.title, 'זוהה אות בשוק');
-  assert.strictEqual(notif.body, 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.');
+  assert.strictEqual(notif.body, 'פתח את האפליקציה כדי לראות.');
   assert.deepStrictEqual(JSON.parse(notif.results_json), [
     { symbol: 'AAPL', volumeRatio: 3.2, quoteDataStatus: 'stale' },
   ]);

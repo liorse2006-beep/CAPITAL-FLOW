@@ -94,7 +94,7 @@ test('real encrypted backup and restore CLI preserve all allowlisted tables and 
         id: 400,
         user_id: 100,
         title: 'זוהה אות בשוק',
-        body: 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.',
+        body: 'פתח את האפליקציה כדי לראות.',
         scan_type: 'capitalFlow',
         results_json: '[{"symbol":"FIX","price":12}]',
         data_status: 'partial',

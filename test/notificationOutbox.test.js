@@ -17,7 +17,7 @@ async function pending(name) {
   const id = Number(
     await notifications.addNotification(userId, {
       title: 'זוהה אות בשוק',
-      body: 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.',
+      body: 'פתח את האפליקציה כדי לראות.',
       scanType: 'capitalFlow',
       results: [{ symbol: 'TEST', price: 10 }],
       pushPayload: { data: { url: '/scanner' } },

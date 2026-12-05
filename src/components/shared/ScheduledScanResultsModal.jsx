@@ -91,7 +91,7 @@ function ScheduledScanResultsPanel({ notification, onClose, isInWatchlist, toggl
               {legacySectorScan
                 ? 'ההתראה הישנה הזו לא כוללת סריקת סקטורים שמורה.'
                 : results.length > 0
-                  ? 'זוהה אות חדש בשוק. אפשר לפתוח את Capital Flow כדי לראות אותו.'
+                  ? 'פתח את האפליקציה כדי לראות.'
                   : 'הפעם לא הצלחנו לאמת אות בשוק.'}
             </p>
             {results.length > 0 && !legacySectorScan && (
